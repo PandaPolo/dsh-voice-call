@@ -6,7 +6,7 @@
 >
 > 中文版：[deployment.md](deployment.md)
 >
-> **Current 0.3.15 baseline (2026-12-14):** only DSH **0.3.0-rc.2** is supported, with `engines.dsh` set to `^0.3.0-rc.2` (0.3.0-rc.2, 0.3.0 and later 0.3.x stable patches are in range; 0.1.7-rc.2 through 0.2.2-rc.1 and DSH 0.4.0 onward are refused). The three `/voice/*` routes explicitly require the host's `auth: 'required'`. The compatibility and desktop rows below are kept as the 0.3.14 (0.2.2-rc.1) historical record; where they conflict, this note, the [README](../README.en.md) and the [0.3.15 changelog](changelog.en.md) win.
+> **Current 0.3.16 baseline (2026-12-14):** only DSH **0.3.0-rc.2** is supported, with `engines.dsh` set to `^0.3.0-rc.2` (0.3.0-rc.2, 0.3.0 and later 0.3.x stable patches are in range; 0.1.7-rc.2 through 0.2.2-rc.1 and DSH 0.4.0 onward are refused). The three `/voice/*` routes explicitly require the host's `auth: 'required'`. The compatibility and desktop rows below are kept as the 0.3.14 (0.2.2-rc.1) historical record; where they conflict, this note, the [README](../README.en.md) and the [0.3.16 changelog](changelog.en.md) win.
 
 ## 🔧 Local deployment (detailed)
 
@@ -17,7 +17,7 @@
 | Platform | Windows 10/11 · macOS · Linux |
 | Node.js | `^24.22.3 \|\| >=26.13.1` (same as the host; tests use Node's native TS type-stripping) |
 | pnpm | 11 (CI uses pnpm 11) |
-| DSH (desktop app) | **0.3.0-rc.2**; plugin 0.3.15 declares only `engines.dsh: ^0.3.0-rc.2`, so the old 0.1.7-rc.2 through 0.2.2-rc.1 releases are no longer supported and DSH 0.4.0 onward is outside the range |
+| DSH (desktop app) | **0.3.0-rc.2**; plugin 0.3.15 declares only `engines.dsh: ^0.3.0-rc.2` (0.3.16 keeps the same window), so the old 0.1.7-rc.2 through 0.2.2-rc.1 releases are no longer supported and DSH 0.4.0 onward is outside the range |
 | Local voice engine | CrispASR ≥ 0.8.28 + Qwen3-TTS GGUF models (recommended — without it there is no local synthesis) |
 | LLM provider | a working API credential for dsh (the agent itself depends on it) |
 

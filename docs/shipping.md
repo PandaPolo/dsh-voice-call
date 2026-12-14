@@ -4,7 +4,7 @@ The repo lives at `https://github.com/PandaPolo/dsh-voice-call` and the package
 is published to npm as `dsh-voice-call` (unscoped). Everything below is
 verified locally except the push and the publish themselves.
 
-> **2026-12-14 update for 0.3.15:** the current release targets **DSH 0.3.0-rc.2** with `engines.dsh: ^0.3.0-rc.2` (the old peer-only gate and Node 20 claims in this playbook are historical). The current preflight is **303 tests**, three `tsc` passes and Node `^24.22.3 || >=26.13.1`; CI uses Node 24. Keep the detailed 0.3.14 sections below as history unless a step is re-verified against 0.3.0-rc.2.
+> **2026-12-14 update for 0.3.16:** the current bugfix release stays on the **DSH 0.3.0-rc.2** baseline with `engines.dsh: ^0.3.0-rc.2` (the old peer-only gate and Node 20 claims in this playbook are historical). The current preflight is **306 tests**, three `tsc` passes and Node `^24.22.3 || >=26.13.1`; CI uses Node 24. Keep the detailed 0.3.14 sections below as history unless a step is re-verified against 0.3.0-rc.2.
 >
 > Post-release evidence for 0.3.15 and one new operational caveat live in `docs/changelog.md` / `docs/changelog.en.md`: installing a compatible version with pnpm is not enough if the host upgrade already dropped the plugin from `dsh.profile.bundles` — restore the bundle entry (we put `dsh-voice-call` back after `@deepseek-ai/dsh-desktop-host`), then let the app reload.
 

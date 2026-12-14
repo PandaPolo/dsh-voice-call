@@ -75,7 +75,10 @@ export function createTtsBackend(deps: BackendDeps): TtsBackend {
     case 'fake':
       return new FakeTtsBackend();
     case 'say':
-      return new SayTtsBackend(run);
+      return new SayTtsBackend(run, {
+        ...(deps.config.tts.voice !== undefined ? { voice: deps.config.tts.voice } : {}),
+        ...(deps.config.tts.rate !== undefined ? { rate: deps.config.tts.rate } : {}),
+      });
     case 'piper':
       return new PiperTtsBackend(run, {
         bin: deps.config.tts.piper?.bin ?? 'piper',
@@ -92,6 +95,9 @@ export function createTtsBackend(deps: BackendDeps): TtsBackend {
         bin: engine.bin ?? 'crispasr',
         model: engine.model ?? '',
         codec: engine.codec ?? '',
+        // The call path (and every other path that omits voice) must honour
+        // the speaker selected in settings instead of falling back to aiden.
+        ...(deps.config.tts.voice !== undefined && deps.config.tts.voice !== '' ? { voice: deps.config.tts.voice } : {}),
         ...(engine.backend !== undefined && engine.backend !== '' ? { backend: engine.backend } : {}),
       });
     }

@@ -6,6 +6,19 @@
 >
 > 中文版：[changelog.md](changelog.md)
 
+## What changed in 0.3.16 — bring the call card back and make the configured voice stick
+
+This is a bugfix release after the 0.3.15 compatibility upgrade. The host range, dependencies and `engines.dsh: "^0.3.0-rc.2"` are unchanged.
+
+| Area | Change |
+|---|---|
+| Call card | In React 19, `createRoot` lives only under `react-dom/client`; the `react-dom` package root no longer exports it. The 0.3.15 card still looked for `ReactDOM.createRoot` at the old location, got `undefined`, logged one warning and returned, so calls fell back to the in-conversation question message. `src/client/callcard.tsx` now imports from `react-dom/client` and drops the dead fallback; the DSH 0.3.0-rc.2 browser module table provides that subpath. The new `test/client-bundle.test.ts` checks that the built client bundle asks for `createRoot` at the right place |
+| Default voice / rate | The `tts.voice` field written by the settings card used to be read only by edge-tts: crispasr hard-coded `aiden` whenever a call did not name a speaker, and macOS `say` ignored both the configured voice and the say rate. `createTtsBackend` now passes the configured voice (and the say rate) to the matching backend, while an explicit per-call `voice` / `rate` still wins; `offer_call`'s `default` placeholder keeps meaning "use the configured value" |
+| Tests | **306 tests green** (three new): the configured crispasr voice is used by default and can be overridden explicitly; say's configured voice/rate likewise; the browser bundle gets `createRoot` only from `react-dom/client`. All three `tsc` passes are clean |
+| Market display | Not a manifest bug: after 0.3.15 was published, the local market catalog still listed the old `dsh-voice-call` version `0.3.14` (the upstream `awesome-dsh-plugin` catalog's `Last-Modified` is 15:32 Beijing time, earlier than the 22:54 release), so the market naturally computed "incompatible with the current DSH" from that old release. The catalog refreshes daily; check again after upstream picks up 0.3.15/0.3.16. This release changes neither the engine range nor any market verdict |
+
+**Browser check (isolated scratch `$DSH_HOME`, the desktop profile's `cordis.patch.yml` untouched)**: installed the 0.3.16 tarball into a brand-new scratch profile with the installed DSH 0.3.0-rc.2 `dsh plugin --profile web add`, then started `dsh web --no-open --port 0`. Opened the tokenized page in headless Edge driven by Playwright-core: `#dsh-voice-call-overlay` carried a React root (the `__reactContainer$…` marker) and the console showed no `createRoot` warning or page error. With Playwright fulfilling `/voice/call/state` with one mocked ringing record, the page actually rendered a `.dsvc-stack` call card with the caller name, text, `vivian` tag and all three buttons (接听 / 拒接 / 稍后再说); error logs were empty. This restores the React 19 mount and card rendering; a full click-through of a real call and ringtone playback were not run.
+
 ## What changed in 0.3.15 — only DSH 0.3.0-rc.2 is supported: old baselines retired, one compatibility window left
 
 This is a compatibility release, not a new calling feature. The target host is **DSH 0.3.0-rc.2** (the runtime the desktop app carries here); 0.1.7-rc.2 through 0.2.2-rc.1 are retired.

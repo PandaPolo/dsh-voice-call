@@ -70,6 +70,58 @@ describe('backend factory', () => {
     const edge = createTtsBackend({ ctx, config: resolveConfig({ tts: { backend: 'edge-tts' } }), probes: noneProbes });
     assert.ok(edge instanceof EdgeTtsBackend);
   });
+
+  it('honours the configured crispasr voice when a call does not name one', async () => {
+    const commands: string[] = [];
+    const config = resolveConfig({
+      tts: {
+        backend: 'crispasr',
+        voice: 'vivian',
+        crispasr: { bin: 'crispasr', model: 'talker.gguf', codec: 'codec.gguf' },
+      },
+    });
+    const backend = createTtsBackend({
+      ctx: new Context(),
+      config,
+      probes: { ...noneProbes, crispasr: true },
+      run: async (command) => {
+        commands.push(command);
+        return { exitCode: 0, stdout: '', stderr: '' };
+      },
+    });
+
+    await backend.synthesize({ text: 'hello' }, 'out.wav');
+    let argv = unquote(commands[0] ?? '');
+    assert.equal(argv[argv.indexOf('--voice') + 1], 'vivian', 'no per-call voice ⇒ settings speaker');
+
+    // An explicit tool argument still wins over the configured default.
+    await backend.synthesize({ text: 'hello', voice: 'ryan' }, 'out.wav');
+    argv = unquote(commands[1] ?? '');
+    assert.equal(argv[argv.indexOf('--voice') + 1], 'ryan');
+  });
+
+  it('honours the configured say voice and rate, with explicit call values taking precedence', async () => {
+    const commands: string[] = [];
+    const backend = createTtsBackend({
+      ctx: new Context(),
+      config: resolveConfig({ tts: { backend: 'say', voice: 'Tingting', rate: 210 } }),
+      probes: { ...noneProbes, say: true },
+      run: async (command) => {
+        commands.push(command);
+        return { exitCode: 0, stdout: '', stderr: '' };
+      },
+    });
+
+    await backend.synthesize({ text: 'hello' }, 'out.m4a');
+    let argv = unquote(commands[0] ?? '');
+    assert.equal(argv[argv.indexOf('--voice') + 1], 'Tingting');
+    assert.equal(argv[argv.indexOf('-r') + 1], '210');
+
+    await backend.synthesize({ text: 'hello', voice: 'Samantha', rate: 180 }, 'out.m4a');
+    argv = unquote(commands[1] ?? '');
+    assert.equal(argv[argv.indexOf('--voice') + 1], 'Samantha');
+    assert.equal(argv[argv.indexOf('-r') + 1], '180');
+  });
 });
 
 describe('whisper JSON parsing', () => {

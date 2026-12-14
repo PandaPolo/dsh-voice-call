@@ -14,15 +14,19 @@ export class SayTtsBackend implements TtsBackend {
   readonly id = 'say' as const;
 
   private readonly run: ShellRun;
+  private readonly options: { readonly voice?: string; readonly rate?: number };
 
-  constructor(run: ShellRun) {
+  constructor(run: ShellRun, options: { readonly voice?: string; readonly rate?: number } = {}) {
     this.run = run;
+    this.options = options;
   }
 
   async synthesize(input: { readonly text: string; readonly voice?: string; readonly rate?: number }, dest: string, signal?: AbortSignal): Promise<SynthesizeResult> {
     const tokens = ['say', '-o', dest, '--file-format=m4af', '--data-format=aac'];
-    if (input.voice !== undefined && input.voice !== '') tokens.push('--voice', input.voice);
-    if (input.rate !== undefined && input.rate > 0) tokens.push('-r', String(Math.round(input.rate)));
+    const voice = input.voice !== undefined && input.voice !== '' ? input.voice : this.options.voice;
+    if (voice !== undefined && voice !== '') tokens.push('--voice', voice);
+    const rate = input.rate ?? this.options.rate;
+    if (rate !== undefined && rate > 0) tokens.push('-r', String(Math.round(rate)));
     tokens.push(input.text);
     const outcome = await this.run(buildCommandLine(tokens), { signal });
     if (outcome.exitCode !== 0) {

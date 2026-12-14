@@ -33,7 +33,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { paletteStyles, themeDecls } from './palettes.ts';
 import { getAppearance, setAppearance, subscribeAppearance } from './appearance.ts';
 import { browserRinger } from './ringtone.ts';
@@ -64,29 +64,19 @@ interface HeldCall {
   readonly at: number;
 }
 
-/** Structural react-dom root — the module table supplies `react-dom` at runtime. */
-interface ReactRoot {
-  render(node: ReactNode): void;
-  unmount(): void;
-}
-
 /**
  * Mount the overlay onto `document.body`. Returns the disposer unmounting it
- * (a no-op when `createRoot` is unavailable or the overlay already exists —
- * very old react-dom or a hot-reload double mount; the v0.1 prompt channel
- * keeps working without the card).
+ * (a no-op when a hot-reload double mount already created the overlay).
+ *
+ * React 19 exposes `createRoot` from `react-dom/client`, not the package root.
+ * The host's browser module table provides `react-dom/client`; importing it
+ * here keeps the call card available on the supported React 19 runtime.
  */
 export function mountCallCard(): () => void {
   if (document.getElementById(OVERLAY_ID) !== null) return () => {};
   const host = document.createElement('div');
   host.id = OVERLAY_ID;
   document.body.appendChild(host);
-  const createRoot = (ReactDOM as unknown as { createRoot?: (container: Element) => ReactRoot }).createRoot;
-  if (createRoot === undefined) {
-    host.remove();
-    console.warn('dsh-voice-call: react-dom createRoot unavailable — call-card UI disabled');
-    return () => {};
-  }
   const root = createRoot(host);
   root.render(<CallCardOverlay />);
   return () => {

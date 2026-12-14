@@ -53,13 +53,22 @@ export class CrispasrTtsBackend implements TtsBackend {
     readonly codec: string;
     /** The engine backend this talker needs; defaults to the 0.6B CustomVoice one. */
     readonly backend?: string;
+    /** Configured default speaker when a call supplies no explicit voice. */
+    readonly voice?: string;
     /** Extra flags appended verbatim (e.g. `--gpu-backend cuda`). */
     readonly extraFlags?: readonly string[];
   };
 
   constructor(
     run: ShellRun,
-    options: { readonly bin: string; readonly model: string; readonly codec: string; readonly backend?: string; readonly extraFlags?: readonly string[] },
+    options: {
+      readonly bin: string;
+      readonly model: string;
+      readonly codec: string;
+      readonly backend?: string;
+      readonly voice?: string;
+      readonly extraFlags?: readonly string[];
+    },
   ) {
     this.run = run;
     this.options = options;
@@ -70,7 +79,9 @@ export class CrispasrTtsBackend implements TtsBackend {
     dest: string,
     signal?: AbortSignal,
   ): Promise<SynthesizeResult> {
-    const voice = input.voice !== undefined && input.voice !== '' ? input.voice : 'aiden';
+    const voice = input.voice !== undefined && input.voice !== ''
+      ? input.voice
+      : this.options.voice !== undefined && this.options.voice !== '' ? this.options.voice : 'aiden';
     if (!isCustomVoiceSpeaker(voice)) {
       throw new Error(`crispasr: unknown speaker "${voice}" — available: ${CUSTOMVOICE_SPEAKERS.join(', ')}`);
     }

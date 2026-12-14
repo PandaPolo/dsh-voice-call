@@ -10,7 +10,7 @@
   <a href="https://www.npmjs.com/package/dsh-voice-call"><img src="https://img.shields.io/npm/v/dsh-voice-call" alt="npm version" /></a>
   <img src="https://img.shields.io/badge/harness-0.3.0--rc.2-5b5bd6" alt="DSH 0.3.0-rc.2 基线；engines.dsh ^0.3.0-rc.2，旧版不再支持" />
   <img src="https://img.shields.io/badge/desktop-DeepSeek%20Harness-5b5bd6" alt="在 DeepSeek Harness 桌面版运行时 0.3.0-rc.2 上验证" />
-  <img src="https://img.shields.io/badge/tests-303%20green-1f883d" alt="303 个测试全绿" />
+  <img src="https://img.shields.io/badge/tests-306%20green-1f883d" alt="306 个测试全绿" />
 </p>
 
 <p align="center">
@@ -35,12 +35,12 @@
 ## 🚀 安装（桌面版）
 
 1. 打开 **DeepSeek Harness 桌面版** → 「插件」页面（设置里的插件管理）。
-2. 在插件市场搜索 `dsh-voice-call` 并安装；装好后在同一页让它生效（本插件不热加载，可能需要重载插件或重启桌面版）。
+2. 在插件市场搜索 `dsh-voice-call` 并安装；装好后在同一页让它生效（本插件不热加载，可能需要重载插件或重启桌面版）。市场目录每日刷新，刚发布的新版若还列着旧版本或显示不兼容，等目录刷新后再装。
 3. 首次使用在插件自己的设置页里配置。
 
 > 旧版的命令行安装（`npm install -g @deepseek-ai/dsh`，然后 `dsh plugin --profile web add dsh-voice-call`）随全局 CLI 一起退役了——本机已卸载全局 DSH，插件管理请走桌面版界面。
 
-> 版本要求：DSH **0.3.0-rc.2**（`engines.dsh: ^0.3.0-rc.2`；0.1.7-rc.2 至 0.2.2-rc.1 的旧版不支持，DSH 0.4.0 起不在范围内）。Node.js 要求 `^24.22.3 || >=26.13.1`。升级 DSH 后请同时把插件更新到 0.3.15。
+> 版本要求：DSH **0.3.0-rc.2**（`engines.dsh: ^0.3.0-rc.2`；0.1.7-rc.2 至 0.2.2-rc.1 的旧版不支持，DSH 0.4.0 起不在范围内）。Node.js 要求 `^24.22.3 || >=26.13.1`。升级 DSH 后请同时把插件更新到 0.3.16。
 
 装完到 DSH 的**插件设置页**，「运行环境」区点一下就把引擎和模型装齐。然后开个会话，对 agent 说：*「你有 `offer_call` 工具——有什么值得说的就打电话给我。」*
 
@@ -80,11 +80,11 @@
 
 ## 🖥 基线：DSH 0.3.0-rc.2，旧的 0.2.x 不再支持
 
-0.3.15 起只支持 **DSH 0.3.0-rc.2** 这一条线，并在 `package.json` 里写 `engines.dsh: "^0.3.0-rc.2"`：0.3.0-rc.2、0.3.0 及 0.3.x 后续补丁由宿主按这个范围判定，DSH 0.4.0 起一律拒绝；0.1.7-rc.2 至 0.2.2-rc.1 的六个旧基线全部退役。只要清单里有 `engines.dsh`，宿主就只看这一条、忽略 peer——兼容窗口因此只有一处，以后升 0.3.x 补丁不用改 20 条 peer。20 条 `@deepseek-ai/dsh*` peer 仍对齐到 `^0.3.0-rc.2`，`test/harness-compat.test.ts` 用宿主自己的判定函数钉住：基线放行、旧版与 DSH 0.4.0 拒绝。**旧宿主也不会加载 0.3.15，新宿主会跳过 0.3.14 及更早的插件**——升级 DSH 到 0.3.0-rc.2 后要同时更到插件 0.3.15。
+0.3.15 起只支持 **DSH 0.3.0-rc.2** 这一条线，并在 `package.json` 里写 `engines.dsh: "^0.3.0-rc.2"`：0.3.0-rc.2、0.3.0 及 0.3.x 后续补丁由宿主按这个范围判定，DSH 0.4.0 起一律拒绝；0.1.7-rc.2 至 0.2.2-rc.1 的六个旧基线全部退役。只要清单里有 `engines.dsh`，宿主就只看这一条、忽略 peer——兼容窗口因此只有一处，以后升 0.3.x 补丁不用改 20 条 peer。20 条 `@deepseek-ai/dsh*` peer 仍对齐到 `^0.3.0-rc.2`，`test/harness-compat.test.ts` 用宿主自己的判定函数钉住：基线放行、旧版与 DSH 0.4.0 拒绝。**旧宿主不会加载 0.3.15 及以后版本，新宿主会跳过 0.3.14 及更早的插件**——升级 DSH 到 0.3.0-rc.2 后要同时更到插件 0.3.16。
 
 升级到 0.3 时真正动到源码的一处是 **Web 路由鉴权**：0.3 的 WebServer `register()` 增加了 `auth`，缺省 `required`。三条 `/voice/*` 路由（通话/音频、来电、装配）现在显式声明 `auth: 'required'`，只允许已通过宿主机认证的桌面/Web 会话访问；以前匿名可读的状态、音频与装配端点不再裸露。保留 `guardWrite` 同源门作为写操作的 CSRF 第二层，它不再是唯一保护。
 
-其余基线一起换代：Node.js `^24.22.3 || >=26.13.1`、React 与类型 19.3、cordis `~4.2.0`、schemastery `^3.20.0`；devDependencies 全部锁到 0.3.0-rc.2。对照 0.2.2-rc.2 至 0.3.0-rc.2 的官方升级指南逐项核过：本插件依赖的 conversation 节点定义、slot 注入、Session 事件读取与工具注册接口都还在，客户端继续自绘样式、不依赖宿主 UI 导出。**303 个测试全绿**（原 302，加上 0.3 兼容窗口与三路由鉴权断言）。
+其余基线一起换代：Node.js `^24.22.3 || >=26.13.1`、React 与类型 19.3、cordis `~4.2.0`、schemastery `^3.20.0`；devDependencies 全部锁到 0.3.0-rc.2。对照 0.2.2-rc.2 至 0.3.0-rc.2 的官方升级指南逐项核过：本插件依赖的 conversation 节点定义、slot 注入、Session 事件读取与工具注册接口都还在，客户端继续自绘样式、不依赖宿主 UI 导出。**306 个测试全绿**（0.3.15 的 303 条，加上 0.3.16 的 3 条回归守卫）。
 
 旧的 0.2.x 兼容记录留在 [更新记录](docs/changelog.md) 里，不再属于当前支持范围。完整逐项说明见 [docs/deployment.md](docs/deployment.md)。
 
@@ -122,7 +122,7 @@
 
 ## 💻 兼容性
 
-- **平台** —— Windows 10/11、macOS、Linux 三平台都在 CI 上跑，303 个测试全绿。播放：Windows 内置 `SoundPlayer`、macOS `afplay`、Linux `aplay`（需装 ALSA 工具）；录音目前只有 macOS 可用。
+- **平台** —— Windows 10/11、macOS、Linux 三平台都在 CI 上跑，306 个测试全绿。播放：Windows 内置 `SoundPlayer`、macOS `afplay`、Linux `aplay`（需装 ALSA 工具）；录音目前只有 macOS 可用。
 - **harness** —— 只支持 **DSH 0.3.0-rc.2 基线**：`engines.dsh` 声明 `^0.3.0-rc.2`，即 0.3.0-rc.2、0.3.0 及后续 0.3.x 补丁由宿主放行，**0.1.7-rc.2 至 0.2.2-rc.1 的六个旧版与 DSH 0.4.0 起一律拒绝**。devDependencies 锁在 0.3.0-rc.2（Node.js `^24.22.3 || >=26.13.1`、React 19.3、cordis 4.2.0、schemastery 3.20.0）。有 `engines.dsh` 时宿主只看这一条并忽略 peer，未来 0.3.x 补丁只需跟基线走；`test/harness-compat.test.ts` 用宿主自己的判定函数钉住放行与拒绝窗口，见 [docs/deployment.md](docs/deployment.md#-兼容性与已知限制全文)。
 - **`durableEvents` 请保持 `false`** —— 插件事件仍没有注册入口，写入 `voice/*` 事件会让那份会话历史无法加载；本轮没有验证在 0.3.0 上开启后的行为。
 - **本地引擎以 `danger-full-access` 策略运行** —— 引擎二进制、GGUF 模型、音频目录跨越了受限沙箱覆盖不了的多个根。**部署前请评估这条信任边界。**
@@ -152,13 +152,13 @@
 ```bash
 pnpm install
 pnpm typecheck   # src/ + src/client/ + test/ 三份都在类型检查范围内
-pnpm test        # node --test，303 个用例
+pnpm test        # node --test，306 个用例
 pnpm build       # tsc + 客户端 bundle
 ```
 
 ## 🗺 路线图
 
-已发布到 0.3.15：通话域 → 专属来电卡片 → 一键装配与 11 条铃声 → 三平台复核 → 等问题振铃 → 跟随 0.2.x 基线与桌面版 → 重载后卡片照样来电 → 基线逐版走到 0.2.2-rc.1 → 0.3.15 切到 DSH 0.3.0-rc.2 并退役旧版。接下来：**错过来电的语音信箱 + AI 已读回执**（`src/domain/voicemail.ts`，事件类型已预留）。v1.0 冻结 schema，发布稳定版。
+已发布到 0.3.16：通话域 → 专属来电卡片 → 一键装配与 11 条铃声 → 三平台复核 → 等问题振铃 → 跟随 0.2.x 基线与桌面版 → 重载后卡片照样来电 → 基线逐版走到 0.2.2-rc.1 → 0.3.15 切到 DSH 0.3.0-rc.2 并退役旧版 → 0.3.16 修回来电卡片并让设置里的音色生效。接下来：**错过来电的语音信箱 + AI 已读回执**（`src/domain/voicemail.ts`，事件类型已预留）。v1.0 冻结 schema，发布稳定版。
 
 ## 🤖 署名 —— 这个项目是谁做的
 

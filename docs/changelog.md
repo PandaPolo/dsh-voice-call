@@ -3,6 +3,19 @@
 > 从 [README](../README.md) 搬出来的发版账本。首页只留"最新版一句话"，这里按版本倒序保留全文。
 > 每个版本的发布说明在 [GitHub Releases](https://github.com/PandaPolo/dsh-voice-call/releases) 也有一份。
 
+## 0.3.16 —— 修回来电卡片，让设置里的音色真的被用上
+
+这是 0.3.15 兼容升级后的修复版，宿主范围、依赖与 `engines.dsh: "^0.3.0-rc.2"` 都不变。
+
+| 项目 | 改动 |
+|---|---|
+| 来电卡片 | React 19 的 `createRoot` 只在 `react-dom/client`，不再挂在 `react-dom` 根导出上。0.3.15 的来电卡片仍从旧位置取 `ReactDOM.createRoot`，得到 `undefined` 后只打一行警告就退出，来电于是退回会话里的提问消息。`src/client/callcard.tsx` 改为从 `react-dom/client` 导入，删除失效的兜底；宿主 0.3.0-rc.2 的浏览器模块表提供该子路径。新增 `test/client-bundle.test.ts`，检查构建后的客户端 bundle 从正确位置取 `createRoot` |
+| 默认音色 / 语速 | 设置卡写入的 `tts.voice` 以前只有 edge-tts 消费：crispasr 在调用不点名说话人时硬编码回退 `aiden`，macOS 的 say 既不读设置的 voice 也不读 say 的 rate。现在 `createTtsBackend` 把配置里的 voice（以及 say 的 rate）交给对应后端；调用参数里显式给出的 `voice` / `rate` 仍优先，`offer_call` 的 `default` 占位继续表示"用设置里的默认值" |
+| 测试 | **306 条测试全绿**（新增 3 条）：配置的 crispasr 音色会用于默认播报且可被显式音色覆盖，say 的默认音色/语速同样生效且可覆盖，浏览器 bundle 只从 `react-dom/client` 取 `createRoot`。三份 `tsc` 通过 |
+| 插件市场显示 | 不是清单错误：0.3.15 发布后本机市场目录仍列 `dsh-voice-call` 的旧版本 `0.3.14`（上游 `awesome-dsh-plugin` 目录的 `Last-Modified` 是北京时间 15:32，早于 22:54 的发布），市场自然按旧版本计算出"与当前 DSH 不兼容"。目录每日刷新，等上游收录 0.3.15/0.3.16 后再看；本次没有改引擎范围，也没有伪造市场判定 |
+
+**浏览器端复核（独立临时 `$DSH_HOME`，不碰桌面 profile 的 `cordis.patch.yml`）**：把 0.3.16 tarball 用安装版 DSH 0.3.0-rc.2 的 `dsh plugin --profile web add` 装进全新临时 profile，随后启动 `dsh web --no-open --port 0`。用 Playwright-core 驱动本机 Edge 无头打开带 token 的首页：`#dsh-voice-call-overlay` 已挂上 React root（带 `__reactContainer$…` 标记），控制台没有 `createRoot` 警告或页面错误。再用 Playwright 拦截 `/voice/call/state` 返回一条模拟的 ringing 记录，页面实际渲染出一张 `.dsvc-stack` 来电卡：姓名、正文、`vivian` 标签以及“接听 / 拒接 / 稍后再说”三个按钮都在，错误日志为空。这说明 React 19 的挂载与弹窗渲染已恢复；未做的是真实来电的完整点按链路和铃声试听。
+
 ## 0.3.15 —— 只支持 DSH 0.3.0-rc.2：旧基线退役，兼容窗口只留一处
 
 这是兼容性换代，不新增通话功能。目标宿主是 **DSH 0.3.0-rc.2**（本机桌面运行时），0.1.7-rc.2 至 0.2.2-rc.1 全部退役。
