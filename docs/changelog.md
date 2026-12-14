@@ -16,6 +16,8 @@
 
 **浏览器端复核（独立临时 `$DSH_HOME`，不碰桌面 profile 的 `cordis.patch.yml`）**：把 0.3.16 tarball 用安装版 DSH 0.3.0-rc.2 的 `dsh plugin --profile web add` 装进全新临时 profile，随后启动 `dsh web --no-open --port 0`。用 Playwright-core 驱动本机 Edge 无头打开带 token 的首页：`#dsh-voice-call-overlay` 已挂上 React root（带 `__reactContainer$…` 标记），控制台没有 `createRoot` 警告或页面错误。再用 Playwright 拦截 `/voice/call/state` 返回一条模拟的 ringing 记录，页面实际渲染出一张 `.dsvc-stack` 来电卡：姓名、正文、`vivian` 标签以及“接听 / 拒接 / 稍后再说”三个按钮都在，错误日志为空。这说明 React 19 的挂载与弹窗渲染已恢复；未做的是真实来电的完整点按链路和铃声试听。
 
+**发布落地（2026-12-14 UTC）**：npm 于 15:45:52Z 上线 `0.3.16`，`latest` 指向它；registry 的 shasum `9d2c731c196deca48c3f0192dc283d2c292ea4a3`、SHA256 `d64078952e81b20ba1fdb724b7db95438bcf4db76a65bc0e0abd5bd69ec6762b` 与本地打包及从 registry 重新 `npm pack` 的 tarball 一致。随后把 registry 的 `dsh-voice-call@0.3.16` 装进另一个全新临时 `$DSH_HOME`，用同一套 Edge 无头复核：React root 在、模拟来电卡与三个按钮正常渲染、控制台无错误。桌面 profile 的依赖也已从临时 tarball 换成 registry 的 `0.3.16`（bundle 仍在数组里，`cordis.patch.yml` 的 `voice: vivian` 与 `callMode: card` 未动）；但正在运行的桌面宿主仍持有 0.3.15 的旧客户端 rev，重载窗口和启停插件后旧 URL 反而 404，需要完整重启 DeepSeek Harness 才会拿到新客户端 bundle。
+
 ## 0.3.15 —— 只支持 DSH 0.3.0-rc.2：旧基线退役，兼容窗口只留一处
 
 这是兼容性换代，不新增通话功能。目标宿主是 **DSH 0.3.0-rc.2**（本机桌面运行时），0.1.7-rc.2 至 0.2.2-rc.1 全部退役。
