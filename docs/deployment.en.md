@@ -5,6 +5,8 @@
 > the downloader, mirrors, resume, cleanup boundaries) see [provisioning.md](provisioning.md).
 >
 > 中文版：[deployment.md](deployment.md)
+>
+> **Current 0.3.15 baseline (2026-12-14):** only DSH **0.3.0-rc.2** is supported, with `engines.dsh` set to `^0.3.0-rc.2` (0.3.0-rc.2, 0.3.0 and later 0.3.x stable patches are in range; 0.1.7-rc.2 through 0.2.2-rc.1 and DSH 0.4.0 onward are refused). The three `/voice/*` routes explicitly require the host's `auth: 'required'`. The compatibility and desktop rows below are kept as the 0.3.14 (0.2.2-rc.1) historical record; where they conflict, this note, the [README](../README.en.md) and the [0.3.15 changelog](changelog.en.md) win.
 
 ## 🔧 Local deployment (detailed)
 
@@ -13,9 +15,9 @@
 | Item | Requirement |
 |---|---|
 | Platform | Windows 10/11 · macOS · Linux |
-| Node.js | **≥ 20** (plugin runtime); tests need 22.18+ (Node's native TS type-stripping) |
-| pnpm | 9+ (CI uses pnpm 11) |
-| DSH (desktop app) | 0.1.7-rc.2 / 0.2.0-rc.1 / 0.2.0-rc.2 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.2-rc.1 (0.2.2-rc.1 is what the desktop app ships today, and npm's `latest` *and* `next` point at the same version — the two distributions agree for the first time) |
+| Node.js | `^24.22.3 \|\| >=26.13.1` (same as the host; tests use Node's native TS type-stripping) |
+| pnpm | 11 (CI uses pnpm 11) |
+| DSH (desktop app) | **0.3.0-rc.2**; plugin 0.3.15 declares only `engines.dsh: ^0.3.0-rc.2`, so the old 0.1.7-rc.2 through 0.2.2-rc.1 releases are no longer supported and DSH 0.4.0 onward is outside the range |
 | Local voice engine | CrispASR ≥ 0.8.28 + Qwen3-TTS GGUF models (recommended — without it there is no local synthesis) |
 | LLM provider | a working API credential for dsh (the agent itself depends on it) |
 
@@ -169,6 +171,8 @@ Open the **DeepSeek Harness desktop app**; the plugin's features come alive in i
 
 ## 💻 Compatibility & known limits
 
+> **Historical record (0.3.14 / DSH 0.2.2-rc.1 round).** The tables below no longer state the 0.3.15 compatibility claim; see the top of this document and the [README](../README.en.md#-baseline-dsh-030-rc2--the-old-02x-line-is-no-longer-supported) for the current state.
+
 | Area | Status |
 |---|---|
 | Harness | **0.1.7-rc.2, 0.2.0-rc.1, 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3 and 0.2.2-rc.1** are supported: peerDependencies declares `^0.1.7-rc.2 || ^0.2.0-rc.1` (the second arm covers the whole 0.2.x run), with devDependencies and CI pinned to 0.2.2-rc.1 (cordis 4.1.0; the schemastery dev range is `^3.18.4` and pnpm resolves the 3.18.4 floor in that tree, with a second tree pinned to the 3.19.0 the host runs). Since 0.1.2 the client node engine lives in `dsh-client-ui-conversation`/`dsh-client-ui-chat`, no longer `dsh-client-runtime`. **From 0.2.0-rc.1 this declaration is a load decision**: the host runs `evaluatePluginCompatibility` (from `@deepseek-ai/dsh-app-boot`, semver with `includePrerelease`) over every `@deepseek-ai/dsh*` peer range, and if one does not admit the running version the whole bundle is skipped — one startup line, `dsh: skipping profile bundle "<id>"`, and the tools, routes and client nodes are simply gone. That is how 0.3.7 vanished on 0.2.0-rc.1. **0.2.1-rc.2 changed two things**: the report field `peers` is now `requirements`, and a manifest carrying its own `engines.dsh` is judged on that range **alone** — peers stop being read. **Neither 0.2.1-rc.3 nor 0.2.2-rc.1 moved that chain**: rc.3's file was byte-identical to rc.2's (203572 bytes); 0.2.2-rc.1 grew it to 225678 bytes (profile-template constants relocating, plus locales), yet `evaluatePluginCompatibility` (630 bytes), the `unmetRequirements` walker (1033 bytes) and `satisfies` (147 bytes), brace-matched out of both desktop asars, are **identical text**. We deliberately do not write `engines.dsh`, because keeping all 20 peers in force is what makes "every harness package the code touches is declared" a real guard; both paths are pinned by `test/harness-compat.test.ts`, including a negative control for the silencing itself — freeze `dsh-tools` at `^0.1.7-rc.2` and the host refuses the manifest, then add an `engines.dsh` and the same manifest passes. The plugin lives on the host plane; background jobs must carry `owner: agent` because the Web composition disables host-plane `tool-jobs` — still true on every baseline. The desktop app is audited in its own section below. |
@@ -181,6 +185,8 @@ Open the **DeepSeek Harness desktop app**; the plugin's features come alive in i
 | Tests | 302 unit and route tests, green on Linux and Windows, with two more executing on macOS — those are the `say` integration cases, which only run where there is a real voice and skip elsewhere (the front page states the count all three platforms share). Three-platform CI matrix (`pnpm test`); `pnpm typecheck` covers `src/`, `src/client/` and `test/` — the test suite was outside the type check before. The plugin config schema is validated through the host's own entry point (`test/plugin-config.test.ts`), and the declared harness compatibility through the host's own predicate (`test/harness-compat.test.ts`), which pins "the devDependencies release must be one of the claimed baselines", "a major we have not run against must not be claimed", and both `engines.dsh` paths. A baseline move is run through three dependency trees: the new one, 0.1.7-rc.2 (where only `dsh-app-boot` is raised, since the load decision itself was born in 0.2.0-rc.1), and one pinning schemastery at 3.19.0 — the copy the host actually executes, because pnpm resolves the 3.18.4 floor in the other two. For 0.3.14 all three are 302 green with all three `tsc` passes clean. Every field pinned in the shipped `cordis.patch.yml` is checked against the plugin's own defaults (`test/bundle-config.test.ts`) — that row outranks the schema's `.default()`, so it is the place that decides what a new install gets. |
 
 ## 🔒 Desktop compatibility (in full)
+
+> **Historical record (0.3.14 / DSH 0.2.2-rc.1 round; written around 2026-11-06).** The current 0.3.15 claim targets DSH 0.3.0-rc.2 and explicitly authenticates all three routes through the host. The 0.2.x facts below are retained for traceability, not as current acceptance evidence.
 
 The DeepSeek Harness desktop app (`@deepseek-ai/dsh-desktop`) is a separate distribution that packs the whole harness into Electron. Every row below was read out of the installed `app.asar`, the `dsh/desktop-runtime.json` it carries, `resources/runtime/` and `resources/app.asar.unpacked/` on this machine — not inferred from CLI behaviour. Audited against plugin release 0.3.14; the file-by-file sha256 comparison of the desktop runtime against the published tarballs was established in 0.3.12 and re-run a fourth time for 0.2.2-rc.1 with the same method and the app's own published index (21046 entries).
 

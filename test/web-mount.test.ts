@@ -36,12 +36,12 @@ import { mountWebRoutes, type WebMounts } from '../src/web-mount.ts';
 
 /** A webserver stub with the two rules that matter: duplicates throw, the disposer removes. */
 function routeTable() {
-  const table = new Map<string, { kind: string; path: string; handler: unknown }>();
+  const table = new Map<string, { kind: string; path: string; handler: unknown; auth?: unknown }>();
   return {
     table,
     /** Every path a mount asked for, in order — a re-registration shows up here twice. */
     attempts: [] as string[],
-    register(route: { kind: 'prefix' | 'exact'; path: string; handler: unknown }): () => void {
+    register(route: { kind: 'prefix' | 'exact'; path: string; handler: unknown; auth?: unknown }): () => void {
       this.attempts.push(route.path);
       if (table.has(route.path)) throw new Error(`webserver: duplicate ${route.kind} route "${route.path}"`);
       table.set(route.path, route);
@@ -96,6 +96,12 @@ describe('mounting the web routes', () => {
     const routes = routeTable();
     await activate(ctx, routes);
     assert.deepEqual(sorted(routes.table.keys()), sorted([AUDIO_ROUTE, CALL_ROUTE, PROVISION_ROUTE]));
+    // DSH 0.3 makes `required` the webserver default. The plugin declares it
+    // explicitly for every prefix so an accidental change cannot expose call
+    // state, audio, downloads or provisioning to anonymous clients.
+    for (const route of routes.table.values()) {
+      assert.equal(route.auth, 'required', `${route.path} must require an authenticated Peer`);
+    }
   });
 
   it('leaves the provisioning prefix off the table when the config names no engine', async () => {

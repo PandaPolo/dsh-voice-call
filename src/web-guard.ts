@@ -1,13 +1,12 @@
 /**
  * The guard in front of every state-changing `/voice/*` request.
  *
- * The host's webserver (`@deepseek-ai/dsh-host-webserver`) carries no session,
- * no token and no `Origin` check of its own — it installs a gzip middleware and
- * hands a matched route direct ownership of the response — and `host` is a
- * configurable value whose legal set includes `0.0.0.0`. So each plugin route is
- * answering whoever reaches the port.
- *
- * That is fine to read and dangerous to write. `POST /voice/provision/cleanup`
+ * DSH 0.3 authenticates `/voice/*` before these handlers run: the routes pass
+ * `auth: 'required'` to the webserver, which admits only a live authenticated
+ * Peer. This guard remains as defence in depth for the write routes. A
+ * same-origin policy alone is not enough for authenticated browser sessions:
+ * a page on another origin must not be able to trigger an action with the
+ * user's cookies or credentials. `POST /voice/provision/cleanup`
  * frees 1.2 GB, `POST /voice/provision/prepare` spends a 1.9 GB transfer, and
  * `POST /voice/call/answer` puts words in the human's mouth. A body flag is not
  * a defence for the first of those: `confirm: true` is visible to anyone who can
@@ -23,10 +22,10 @@
  * browsers), which is what a same-origin page always satisfies because both
  * carry the authority the person typed.
  *
- * Residual, stated plainly: a non-browser process on this machine — curl, or any
- * program the user runs — sends none of these headers and stays free to call.
- * A loopback port cannot tell that from the plugin's own client without a shared
- * secret, and minting one is the host's job, not this plugin's.
+ * Residual, stated plainly: this header check is not authentication. A
+ * non-browser process with the session credential can omit these headers and
+ * reach the handler; the host's required-Peer admission is what protects the
+ * routes from an unauthenticated caller.
  *
  * @module dsh-voice-call/web-guard
  */

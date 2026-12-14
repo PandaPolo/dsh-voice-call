@@ -16,9 +16,9 @@ jobs:
         # dialect by platform — so all three families get tested, including the
         # macOS-only `say`/swift backends and shims/*.swift.
         os: [ubuntu-latest, windows-latest, macos-latest]
-        # Tests run on Node's native TS type-stripping (needs 22.18+); the
-        # plugin runtime itself supports Node 20+ per engines.
-        node: [22]
+        # DSH 0.3.0-rc.2 requires Node ^24.22.3 || >=26.13.1; setup-node's
+        # major-24 release resolves to the latest 24.x.
+        node: [24]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

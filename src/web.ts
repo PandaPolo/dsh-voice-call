@@ -38,13 +38,16 @@ export function pipeFile(file: string, res: ServerResponse, start?: number, end?
 /** Register the audio route on `ctx.webServer` when present; returns the disposer. */
 export function installAudioRoute(ctx: Context, root: string): () => void {
   const webServer = ctx.get('webServer') as
-    | { register(route: { kind: 'prefix'; path: string; handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void> }): () => void }
+    | { register(route: { kind: 'prefix'; path: string; handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>; auth: 'required' }): () => void }
     | undefined;
   if (webServer === undefined) return () => {};
   return webServer.register({
     kind: 'prefix',
     path: AUDIO_ROUTE,
     handler: (req, res) => serveAudio(root, req, res),
+    // DSH 0.3 defaults routes to `required`; keep that explicit. The browser's
+    // same-origin <audio> requests carry the authenticated session.
+    auth: 'required',
   });
 }
 

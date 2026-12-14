@@ -4,6 +4,8 @@ The repo lives at `https://github.com/PandaPolo/dsh-voice-call` and the package
 is published to npm as `dsh-voice-call` (unscoped). Everything below is
 verified locally except the push and the publish themselves.
 
+> **2026-12-14 update for 0.3.15:** the current release targets **DSH 0.3.0-rc.2** with `engines.dsh: ^0.3.0-rc.2` (the old peer-only gate and Node 20 claims in this playbook are historical). The current preflight is **303 tests**, three `tsc` passes and Node `^24.22.3 || >=26.13.1`; CI uses Node 24. Keep the detailed 0.3.14 sections below as history unless a step is re-verified against 0.3.0-rc.2.
+
 ## 0. Preflight (verified locally)
 
 - `pnpm test` — 302 green on the current baseline: arg-schema units (the exact-one

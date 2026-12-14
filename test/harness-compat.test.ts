@@ -1,13 +1,11 @@
 /**
  * The plugin's declared harness compatibility, checked by the host's own gate.
  *
- * dsh 0.2.0-rc.1 turned peer dependencies into a loader decision.
- * `evaluatePluginCompatibility` (in `@deepseek-ai/dsh-app-boot`) walks
- * `peerDependencies`, and if any `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*`
- * range does not admit the running version, the bundle is **skipped** — not
- * warned about, not degraded. That is what happened when the baseline moved:
- * 0.3.7 declared `"@deepseek-ai/dsh-tools": "^0.1.7-rc.2"`, and a 0.2.0-rc.1
- * profile printed
+ * `evaluatePluginCompatibility` (in `@deepseek-ai/dsh-app-boot`) gates a
+ * profile bundle at startup. If the manifest's declared range does not admit
+ * the running version, the bundle is **skipped** — not warned about, not
+ * degraded. That is what happened when the baseline moved: 0.3.7 declared
+ * `"@deepseek-ai/dsh-tools": "^0.1.7-rc.2"`, and a 0.2.0-rc.1 profile printed
  *
  *   dsh: skipping profile bundle "dsh-voice-call": Error: Plugin
  *   dsh-voice-call@0.3.7 is incompatible with dsh 0.2.0-rc.1: peerDependencies
@@ -21,21 +19,13 @@
  * So this file runs the real predicate over the real manifest for every
  * baseline the README claims, and proves the predicate actually bites.
  *
- * Two things moved under it in 0.2.1-rc.2, which is why this file reads the
- * result structure rather than a logged string: the report field is
- * `requirements` (it was `peers`), and an own `engines.dsh` now takes over the
- * whole decision — peers are then ignored. The last case here pins both.
- * 0.2.1-rc.3 did not move the gate at all: `@deepseek-ai/dsh-app-boot`'s
- * `lib/index.js` is byte-for-byte the file the rc.2 desktop build shipped
- * (verified against the sha256 index in the app's own `dsh/desktop-runtime.json`),
- * so only its version string changed.
- *
- * 0.2.2-rc.1 *is* a real release — that bundle grew from 203572 to 225678 bytes,
- * and every harness package gained `locale/*.json` files — but the decision this
- * file tests did not move: extracted from both desktop runtimes,
- * `evaluatePluginCompatibility` (630 bytes), its `unmetRequirements` walker
- * (1033 bytes) and the `satisfies` helper (147 bytes) are byte-identical text.
- * Peers still decide, so the ranges below are still the declaration that matters.
+ * 0.2.1-rc.2 introduced `engines.dsh`: when it is present, the host reads that
+ * range alone and ignores every DSH peer. Voice-call deliberately adopted it
+ * in 0.3.15, when the baseline moved to 0.3.0-rc.2. The range is the single
+ * compatibility gate: it admits the tested baseline (and later 0.3 releases)
+ * while refusing every retired release and the untested next major. The DSH
+ * peers stay pinned to the same range so the package metadata and dependency
+ * resolution agree with the gate.
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -43,16 +33,18 @@ import { describe, it } from 'node:test';
 import { evaluatePluginCompatibility } from '@deepseek-ai/dsh-app-boot';
 
 /**
- * Harness releases this plugin claims to run on. Add a line here when claiming
- * one. `0.2.2-rc.1` is what both distributions now carry: the desktop app
- * (`@deepseek-ai/dsh-desktop`) bundles it as its runtime, and npm's `latest`
- * *and* `next` point at it — the first baseline in this project's history where
- * the two distributions agree, so there is nothing left to reconcile. The
- * versions between the last two lines here (`0.2.1-rc.4`, `0.2.1-rc.5`,
- * `0.2.2-alpha.*`) were published but never run against, so they are not
- * claimed, even though the peer range admits them.
+ * Harness releases this plugin is built and tested against. The 0.3.15 line
+ * deliberately drops every older DSH release; the range in package.json still
+ * leaves room for later 0.3.x upgrades without another manifest change.
  */
-const SUPPORTED = ['0.1.7-rc.2', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.2-rc.1'];
+const SUPPORTED = ['0.3.0-rc.2'];
+const DECLARED_RANGE = '^0.3.0-rc.2';
+
+/** Releases the 0.3.15 line explicitly drops, including the previously claimed baselines. */
+const RETIRED = [
+  '0.1.7-rc.2', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.2-rc.1',
+  '0.2.2-rc.2', '0.2.3-alpha.1', '0.3.0-rc.1',
+];
 
 type Manifest = {
   name: string;
@@ -82,6 +74,16 @@ const refused = (source: Manifest, runtimeVersion: string) =>
     {},
     runtimeVersion,
   );
+
+/** The same decision with `engines.dsh` removed, to check the peer metadata itself. */
+const refusedByPeers = (source: Manifest, runtimeVersion: string) => {
+  const { engines: _engines, ...peerOnly } = source;
+  return evaluatePluginCompatibility(
+    { ...peerOnly, peerDependencies: { ...source.peerDependencies } },
+    {},
+    runtimeVersion,
+  );
+};
 
 /** Every `@deepseek-ai/dsh*` package name that appears in a source import. */
 function usedBySource(): string[] {
@@ -118,6 +120,32 @@ describe('harness compatibility declaration', () => {
     }
   });
 
+  it('declares engines.dsh as the single compatibility window', () => {
+    assert.equal(manifest.engines?.dsh, DECLARED_RANGE);
+    // The caret is intentional: it admits later 0.3.x upgrades, never 0.4.x.
+    for (const runtimeVersion of ['0.3.0-rc.2', '0.3.0', '0.3.1', '0.3.99']) {
+      assert.equal(refused(manifest, runtimeVersion), undefined, `dsh ${runtimeVersion} should load`);
+    }
+    for (const runtimeVersion of [...RETIRED, '0.4.0-rc.1', '0.4.0']) {
+      const issue = refused(manifest, runtimeVersion);
+      assert.ok(issue !== undefined, `dsh ${runtimeVersion} must not be admitted by ${DECLARED_RANGE}`);
+      assert.deepEqual(Object.keys(issue?.requirements ?? {}), ['engines.dsh']);
+      assert.equal(issue?.exempted, false);
+    }
+  });
+
+  it('keeps every DSH peer on the same supported line', () => {
+    const peers = Object.entries(gated(manifest.peerDependencies));
+    assert.ok(peers.length > 8, 'the peer list is unexpectedly short');
+    for (const [name, range] of peers) {
+      assert.equal(range, DECLARED_RANGE, `${name} declares ${range}, not ${DECLARED_RANGE}`);
+      assert.equal(refusedByPeers(manifest, '0.3.0-rc.2'), undefined, `${name} should admit the tested baseline`);
+    }
+    for (const runtimeVersion of [...RETIRED, '0.4.0']) {
+      assert.ok(refusedByPeers(manifest, runtimeVersion) !== undefined, `peers should not admit ${runtimeVersion}`);
+    }
+  });
+
   it('the gate really refuses a range that stops at the old baseline', () => {
     // This is 0.3.7 verbatim: one caret, and the new host drops the plugin.
     const single = {
@@ -133,36 +161,22 @@ describe('harness compatibility declaration', () => {
     assert.equal(refused(single, '0.1.7-rc.2'), undefined);
   });
 
-  it('lets the peer list decide, because an own engines.dsh would silence it', () => {
-    // dsh 0.2.1-rc.2 added `engines.dsh`: when the manifest carries one, the
-    // host checks *only* that range and stops reading `peerDependencies`. That
-    // is the weaker guard for us — a peer added later would not have to be
-    // widened, so the declaration would stop meaning "every harness package I
-    // actually touch". Declaring no `engines.dsh` keeps all 20 peers in force.
-    assert.equal(manifest.engines?.dsh, undefined, 'engines.dsh would replace the peer check');
-    // And the shape is proven: a manifest that does carry it is judged alone.
-    const withEngine = {
-      ...manifest,
-      engines: { ...manifest.engines, dsh: '^0.2.1-rc.3' },
-    };
-    assert.equal(refused(withEngine, '0.2.1-rc.3'), undefined);
-    assert.deepEqual(Object.keys(refused(withEngine, '0.1.7-rc.2')?.requirements ?? {}), ['engines.dsh']);
-    // Silencing is not hypothetical: one peer frozen at the old train, and the
-    // engine range still waves the release through. The same manifest without
-    // `engines.dsh` is refused by that very peer.
+  it('uses engines.dsh as the gate without letting a stale peer narrow it', () => {
+    // One peer frozen at the retired train: the engine range still decides for
+    // the host, so the bundle loads where it actually runs.
     const stalePeer = {
       ...manifest,
-      peerDependencies: { ...manifest.peerDependencies, '@deepseek-ai/dsh-tools': '^0.1.7-rc.2' },
+      peerDependencies: { ...manifest.peerDependencies, '@deepseek-ai/dsh-tools': '^0.2.2-rc.1' },
     };
+    assert.equal(refused(stalePeer, '0.3.0-rc.2'), undefined);
+    // Remove the engine range and those same peers are what refuses the bundle.
     assert.deepEqual(
-      Object.keys(refused(stalePeer, '0.2.1-rc.3')?.requirements ?? {}),
+      Object.keys(refusedByPeers(stalePeer, '0.3.0-rc.2')?.requirements ?? {}),
       ['@deepseek-ai/dsh-tools'],
-      'peers are what the gate reads while we declare no engines.dsh',
     );
-    assert.equal(refused({ ...stalePeer, engines: { dsh: '^0.2.1-rc.3' } }, '0.2.1-rc.3'), undefined);
   });
 
-  it('keeps every gated devDependency inside the claimed baselines', () => {
+  it('keeps every gated devDependency at the tested baseline', () => {
     const pins = Object.entries(gated(manifest.devDependencies));
     assert.ok(pins.length > 0, 'the suite is meaningless if nothing is pinned');
     for (const [name, pin] of pins) {
@@ -182,12 +196,5 @@ describe('harness compatibility declaration', () => {
       assert.ok(peers.includes(name), `${name} is a client inject target but not declared as a peer`);
     }
     assert.ok(usedBySource().length > 8, 'the scan found nothing to check');
-  });
-
-  it('does not lean on the next major it has not been run against', () => {
-    for (const runtimeVersion of ['0.3.0-rc.1', '0.3.0']) {
-      const issue = refused(manifest, runtimeVersion);
-      assert.ok(issue !== undefined, `claiming 0.3.0 without testing it is how ${runtimeVersion} breaks silently`);
-    }
   });
 });

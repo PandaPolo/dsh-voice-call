@@ -3,6 +3,20 @@
 > 从 [README](../README.md) 搬出来的发版账本。首页只留"最新版一句话"，这里按版本倒序保留全文。
 > 每个版本的发布说明在 [GitHub Releases](https://github.com/PandaPolo/dsh-voice-call/releases) 也有一份。
 
+## 0.3.15 —— 只支持 DSH 0.3.0-rc.2：旧基线退役，兼容窗口只留一处
+
+这是兼容性换代，不新增通话功能。目标宿主是 **DSH 0.3.0-rc.2**（本机桌面运行时），0.1.7-rc.2 至 0.2.2-rc.1 全部退役。
+
+| 项目 | 改动 |
+|---|---|
+| 宿主范围 | `package.json` 新增 `engines.dsh: "^0.3.0-rc.2"`，同时把 `engines.node` 抬到宿主要求的 `^24.22.3 \|\| >=26.13.1`。宿主只要看见 `engines.dsh` 就只读这一条、忽略 peer：0.3.0-rc.2、0.3.0 及后续 0.3.x 正式补丁放行，旧版与 DSH 0.4.0 起拒绝。以后跟随 0.3.x 补丁只需要动这一条，不用改二十条 peer |
+| 依赖基线 | 20 条 `@deepseek-ai/dsh*` peer 对齐到 `^0.3.0-rc.2`，cordis `^4.2.0`、schemastery `^3.20.0`；devDependencies 全部锁到 0.3.0-rc.2（cordis `~4.2.0`、schemastery `^3.20.0`、React/React DOM `^19.3.1`、类型 `~19.3.0`、TypeScript 5.9）。peer 仍与真实依赖树一一对应，但**判定窗口现在只由 `engines.dsh` 决定** |
+| 源码（实际行为变化） | 三条 `/voice/*` 路由注册现在显式声明 `auth: 'required'`，对应 DSH 0.3 WebServer 的鉴权策略：旧的匿名读取状态、音频与装配端点必须经过宿主认证。`guardWrite` 保留为五个写端点的同源/CSRF 第二层，不再声称它是唯一屏障。其余服务端与客户端源码未改：0.2.2-rc.2 至 0.3.0-rc.2 的升级项逐项核过，我们用的会话节点定义、slot 注册与 Session 事件读取接口仍在 |
+| 测试 | `test/harness-compat.test.ts` 只保留 0.3.0-rc.2 为受测基线：用宿主自己的判定函数验证 `engines.dsh` 放行 0.3.0-rc.2 / 0.3.0 / 0.3.x，拒绝全部六个旧版与 DSH 0.4.0 系列；同步断言旧 peer 声明会被新宿主拒绝、`engines.dsh` 声明单独决定准入。三处路由测试断言 `auth: 'required'`。全套 **303 条测试全绿**，三份 `tsc` 通过 |
+| 文档 / CI | README 中英文、deployment 前置要求、CI 注释与 Node 版本同步到 0.3.0-rc.2 / Node 24 基线；0.3.14 及以前逐项实测保留为历史附录，并在顶部标注不再属于支持范围 |
+
+**真实宿主复核（临时 `$DSH_HOME`，不碰桌面 profile）**：用安装版 DSH 0.3.0-rc.2 的 `dsh plugin --profile web add dsh-voice-call-0.3.15.tgz` 装进临时 profile 后启动 web，没有 `skipping profile bundle`。三条 `/voice/*` 路由匿名访问全部 401；用启动 URL 的 token 建立会话后，`/voice/provision/state` 200（4583 字节，`phase: unprepared`、`variantId: win-cpu`），`/voice/call/state` 200（94 字节，`calls: []`、`tone: classic`）。首页广告的 `plugins/??dsh-voice-call/client.js&rev=9873e88b509a` 在同会话取回 200 / 70215 字节 / `text/javascript`，bundle 标出 `dsh-voice-call` 与 0.3.15 安装版本。未做的仍是真实浏览器里的点按验收：设置卡渲染、铃声、接听后播报、装配进度条。
+
 ## 0.3.14 —— 基线跟上 0.2.2-rc.1：这一轮 harness 真的动了代码，我们的产物还是那两份字节
 
 **先说这版和上一版的区别**：0.3.13 那轮是"版本号变了、东西没变"；0.2.2-rc.1 这轮**相反**——harness 自己动了代码，而我们发出去的 `lib/index.js`（19781 字节）与 `lib/client.js`（70144 字节）**仍然是 0.3.13 那两份字节**（拿 npm 上 0.3.13 的 tarball 回算 sha256 对过：`2b574024d299912b` / `013d826721773dc5`，一字不差）。

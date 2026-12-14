@@ -11,10 +11,10 @@
  * - `POST /voice/call/answer` — the human's answer. The body is the reserved
  *   `VoiceAnswerPayload` contract verbatim; the response is `VoiceAnswerResult`.
  *
- * Same-origin is not something the host enforces for us — its webserver has no
- * session, no token and no origin check, and binds a configurable host — so the
- * one write on this prefix goes through {@link guardWrite}. Reads are open: a
- * cross-site page cannot read a response the server never labels as shareable.
+ * DSH 0.3 requires an authenticated web session for this prefix. As a second
+ * layer, the one write on it still goes through {@link guardWrite}, which
+ * refuses cross-site browser requests even if they share the browser's session.
+ * The EventSource and fetch transports are same-origin and include that session.
  *
  * @module dsh-voice-call/callcard/web
  */
@@ -57,13 +57,16 @@ export interface CallCardAppearance {
 
 export function installCallCardRoutes(ctx: Context, board: CallBoard, appearance: () => CallCardAppearance): () => void {
   const webServer = ctx.get('webServer') as
-    | { register(route: { kind: 'prefix'; path: string; handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void> }): () => void }
+    | { register(route: { kind: 'prefix'; path: string; handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>; auth: 'required' }): () => void }
     | undefined;
   if (webServer === undefined) return () => {};
   return webServer.register({
     kind: 'prefix',
     path: CALL_ROUTE,
     handler: (req, res) => serveCallRoute(board, appearance, req, res),
+    // Explicit rather than relying on the host's 0.3 `required` default: these
+    // routes expose the human's call state and accept their answer.
+    auth: 'required',
   });
 }
 

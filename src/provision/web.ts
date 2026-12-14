@@ -99,13 +99,16 @@ export function installProvisionRoutes(
   usableFromConfig: () => boolean,
 ): () => void {
   const webServer = ctx.get('webServer') as
-    | { register(route: { kind: 'prefix'; path: string; handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void> }): () => void }
+    | { register(route: { kind: 'prefix'; path: string; handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>; auth: 'required' }): () => void }
     | undefined;
   if (webServer === undefined) return () => {};
   return webServer.register({
     kind: 'prefix',
     path: PROVISION_ROUTE,
     handler: (req, res) => serveProvisionRoute(runner, layout, currentRequest, device, usableFromConfig, req, res),
+    // Installing models and deleting downloads are owner-only actions. DSH 0.3
+    // makes `required` the default; declare it here so the intent is explicit.
+    auth: 'required',
   });
 }
 

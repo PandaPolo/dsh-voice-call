@@ -6,6 +6,20 @@
 >
 > 中文版：[changelog.md](changelog.md)
 
+## What changed in 0.3.15 — only DSH 0.3.0-rc.2 is supported: old baselines retired, one compatibility window left
+
+This is a compatibility release, not a new calling feature. The target host is **DSH 0.3.0-rc.2** (the runtime the desktop app carries here); 0.1.7-rc.2 through 0.2.2-rc.1 are retired.
+
+| Area | Change |
+|---|---|
+| Host range | `package.json` gains `engines.dsh: "^0.3.0-rc.2"` and raises `engines.node` to the host's `^24.22.3 \|\| >=26.13.1`. When `engines.dsh` is present the host reads that field alone and ignores peers: 0.3.0-rc.2, 0.3.0 and later stable 0.3.x patches pass, old versions and DSH 0.4.0 onward do not. Following 0.3.x patches later means editing just this field, not twenty peers |
+| Dependency baseline | All twenty `@deepseek-ai/dsh*` peers align with `^0.3.0-rc.2`; cordis `^4.2.0` and schemastery `^3.20.0`. devDependencies are pinned to 0.3.0-rc.2 (cordis `~4.2.0`, schemastery `^3.20.0`, React/React DOM `^19.3.1`, types `~19.3.0`, TypeScript 5.9). Peers still mirror the real dependency tree, but **the admission window is now decided by `engines.dsh` alone** |
+| Source (real behaviour change) | All three `/voice/*` route registrations now explicitly set `auth: 'required'`, matching DSH 0.3's WebServer authentication policy: the formerly anonymous read state, audio and provisioning endpoints now require a host-authenticated caller. `guardWrite` stays as the same-origin/CSRF second layer on the five write endpoints and is no longer claimed to be the only barrier. No other server or client source changed: we checked every upgrade item from 0.2.2-rc.2 to 0.3.0-rc.2, and the conversation-node definitions, slot registration and Session event reads we use are still present |
+| Tests | `test/harness-compat.test.ts` now keeps only 0.3.0-rc.2 as the measured baseline and runs the host's own compatibility predicate to show `engines.dsh` admits 0.3.0-rc.2 / 0.3.0 / 0.3.x while refusing all six old releases and DSH 0.4.0. It also asserts that the old peer-only declaration is refused by the new host while `engines.dsh` decides admission alone. All three route tests assert `auth: 'required'`. The full suite is **303 green**, with all three `tsc` passes clean |
+| Docs / CI | The Chinese and English READMEs, deployment prerequisites, CI comment and Node version move to the 0.3.0-rc.2 / Node 24 baseline. The detailed 0.3.14-and-earlier measurements stay as a historical appendix, explicitly marked outside the supported range at the top |
+
+**Real-host check (temporary `$DSH_HOME`, desktop profile untouched)**: installed `dsh-voice-call-0.3.15.tgz` from the installed DSH 0.3.0-rc.2 with `dsh plugin --profile web add`, then started web; there was no `skipping profile bundle`. All three `/voice/*` routes returned 401 anonymously. After establishing a session with the launch URL's token, `/voice/provision/state` returned 200 (4583 bytes; `phase: unprepared`, `variantId: win-cpu`) and `/voice/call/state` returned 200 (94 bytes; `calls: []`, `tone: classic`). The home page's advertised `plugins/??dsh-voice-call/client.js&rev=9873e88b509a` came back in the same session as 200 / 70215 bytes / `text/javascript`; the bundle named `dsh-voice-call`, and the installed version was 0.3.15. Still not done is click-through in a real browser: settings-card rendering, ringtone playback, full-sentence playback after answering, and the streaming provisioning progress bar.
+
 ## What changed in 0.3.14 — the baseline follows 0.2.2-rc.1: the harness really moved code this time, and our shipped artefacts did not
 
 **The contrast with 0.3.13 is the point.** Last round was "the version number moved, the code did not". This round is the other way round: **the harness moved real code, and the two files we ship are still the 0.3.13 bytes** (`lib/index.js` 19781, `lib/client.js` 70144; re-hashed against the published 0.3.13 tarball — `2b574024d299912b` and `013d826721773dc5`, identical).
