@@ -17,6 +17,8 @@
 
 **真实宿主复核（临时 `$DSH_HOME`，不碰桌面 profile）**：用安装版 DSH 0.3.0-rc.2 的 `dsh plugin --profile web add dsh-voice-call-0.3.15.tgz` 装进临时 profile 后启动 web，没有 `skipping profile bundle`。三条 `/voice/*` 路由匿名访问全部 401；用启动 URL 的 token 建立会话后，`/voice/provision/state` 200（4583 字节，`phase: unprepared`、`variantId: win-cpu`），`/voice/call/state` 200（94 字节，`calls: []`、`tone: classic`）。首页广告的 `plugins/??dsh-voice-call/client.js&rev=9873e88b509a` 在同会话取回 200 / 70215 字节 / `text/javascript`，bundle 标出 `dsh-voice-call` 与 0.3.15 安装版本。未做的仍是真实浏览器里的点按验收：设置卡渲染、铃声、接听后播报、装配进度条。
 
+**发布落地（2026-12-14 UTC）**：npm 于 14:54:27Z 上线 `0.3.15`，`latest` 已指向它；registry 的 shasum `a80c716a1398572dfd7663e0146ac0cf269e2285` 与本地打包的 tarball 相同。发布后又用一个全新临时 `$DSH_HOME` 从 registry 安装 `dsh-voice-call@0.3.15` 并启动 web：首页 200，广告 URL 的 client bundle 200 / 70215 字节 / `text/javascript`（rev `06685eb7427f`），`/voice/call/state` 200，`skipping profile bundle` 0 次。本机桌面 profile 也已用 app 自带 node 24.21.0 + pnpm 11.28.5 把依赖换到 0.3.15（`package.json.pre-0.3.15.bak` / `pnpm-lock.yaml.pre-0.3.15.bak`）；宿主升级时曾因旧包不兼容把它移出 `dsh.profile.bundles`，这次把 `dsh-voice-call` 重新加回数组，原有 `cordis.patch.yml` 配置未改。运行中的桌面版已热重载，并露出它的 `offer_call` / `speak` / `transcribe` 工具。
+
 ## 0.3.14 —— 基线跟上 0.2.2-rc.1：这一轮 harness 真的动了代码，我们的产物还是那两份字节
 
 **先说这版和上一版的区别**：0.3.13 那轮是"版本号变了、东西没变"；0.2.2-rc.1 这轮**相反**——harness 自己动了代码，而我们发出去的 `lib/index.js`（19781 字节）与 `lib/client.js`（70144 字节）**仍然是 0.3.13 那两份字节**（拿 npm 上 0.3.13 的 tarball 回算 sha256 对过：`2b574024d299912b` / `013d826721773dc5`，一字不差）。
