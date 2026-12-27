@@ -15,6 +15,8 @@
 | 测试 | `test/harness-compat.test.ts` 改钉 0.4.0-rc.1：0.4.0-rc.1、后续 0.4.0-rc.x 与 0.4.x 由宿主自己的判定函数放行；全部 0.3.x 及更早、0.4.0-alpha.* / 0.4.0-rc.0、0.5.0 起拒绝；20 条 peer 与全部受门控 devDependency 对齐同一窗口。**306 条测试全绿**（数量与 0.3.16 相同，未新增运行功能），三份 `tsc` 通过 |
 | 浏览器端复核 | 用本机已安装的 DSH **0.4.0-rc.1**，把 0.3.17 tarball 装进全新临时 `$DSH_HOME` 的 `web` profile 后启动 `dsh web`，以 Playwright-core 驱动 Edge 无头访问：`#dsh-voice-call-overlay` 已挂 React root，`/voice/call/state` 返回 200；拦截该接口返回一条模拟 ringing 记录后，`.dsvc-stack`、来电者姓名、正文、`vivian` 标签与“接听 / 拒接 / 稍后再说”按钮全部渲染，错误日志为空；插件页显示 `dsh-voice-call` **v0.3.17 / 运行中**，并成功渲染 `.dsvc-set` 设置卡（音色、语速、来电方式、铃声等）。这是模拟来电，未做真实扬声器试听 |
 
+**发布落地（2026-12-27 UTC）**：npm 于 11:54:53Z 上线 `0.3.17`，`latest` 指向它；registry 的 shasum `70239e7782637d5e14d77c4fa9f082d6d740bac9`、SHA256 `df3de7c4798e93e01c127657c692889eb002c2727540365408f11427f5c48deb` 与本地打包一致。GitHub [v0.3.17](https://github.com/PandaPolo/dsh-voice-call/releases/tag/v0.3.17) 已创建。桌面 `desktop` profile 的依赖已从 0.3.16 换到 registry 的 `0.3.17`（`package.json` / `pnpm-lock.yaml` 备份为 `.pre-0.3.17.bak`），`dsh.profile.bundles` 仍包含 `dsh-voice-call`，`cordis.patch.yml` 的 `voice: vivian` 与 `callMode: card` 未改。宿主启动时曾按旧声明跳过 0.3.16；装好后通过插件管理器重新应用 bundle，`include:dsh-voice-call` 现为 enabled / active，`offer_call` / `speak` / `transcribe` 与语音指令已恢复。运行中的桌面窗口若仍显示旧界面，重载窗口或完整重启 DeepSeek Harness 即可加载 0.3.17 的客户端 bundle（本轮未重启当前会话以避免中断）。
+
 ## 0.3.16 —— 修回来电卡片，让设置里的音色真的被用上
 
 这是 0.3.15 兼容升级后的修复版，宿主范围、依赖与 `engines.dsh: "^0.3.0-rc.2"` 都不变。
