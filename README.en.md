@@ -8,8 +8,8 @@
   <a href="https://github.com/PandaPolo/dsh-voice-call/actions/workflows/ci.yml"><img src="https://github.com/PandaPolo/dsh-voice-call/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT" /></a>
   <a href="https://www.npmjs.com/package/dsh-voice-call"><img src="https://img.shields.io/npm/v/dsh-voice-call" alt="npm version" /></a>
-  <img src="https://img.shields.io/badge/harness-0.3.0--rc.2-5b5bd6" alt="DSH 0.3.0-rc.2 baseline; engines.dsh ^0.3.0-rc.2, old versions no longer supported" />
-  <img src="https://img.shields.io/badge/desktop-DeepSeek%20Harness-5b5bd6" alt="Verified on the DeepSeek Harness desktop runtime 0.3.0-rc.2" />
+  <img src="https://img.shields.io/badge/harness-0.4.0--rc.1-5b5bd6" alt="DSH 0.4.0-rc.1 baseline; engines.dsh ^0.4.0-rc.1, the old 0.3.x line is no longer supported" />
+  <img src="https://img.shields.io/badge/desktop-DeepSeek%20Harness-5b5bd6" alt="Verified on the DeepSeek Harness desktop runtime 0.4.0-rc.1" />
   <img src="https://img.shields.io/badge/tests-306%20green-1f883d" alt="306 tests green" />
 </p>
 
@@ -42,7 +42,7 @@ Three rules the whole project is built on:
 
 > The old CLI flow (`npm install -g @deepseek-ai/dsh`, then `dsh plugin --profile web add dsh-voice-call`) is retired along with the global CLI — plugin management now happens in the desktop app.
 
-> Version requirement: DSH **0.3.0-rc.2** (`engines.dsh: ^0.3.0-rc.2`; 0.1.7-rc.2 through 0.2.2-rc.1 are no longer supported, and DSH 0.4.0 onward is outside the range). Node.js `^24.22.3 || >=26.13.1` is required. When you upgrade DSH, update the plugin to 0.3.16 as well.
+> Version requirement: DSH **0.4.0-rc.1** (`engines.dsh: ^0.4.0-rc.1`; 0.4.0-rc.1 and later 0.4.x, including the 0.4.0 stable release, are supported; 0.3.x and earlier, earlier 0.4.0 prereleases, and DSH 0.5.0 onward are outside the range). Node.js `^24.22.3 || >=26.13.1` is required. When you upgrade DSH, update the plugin to 0.3.17 as well.
 
 Then open the plugin's settings card and let the 运行环境 section install the engine and models. Start a session and say: *"you have an `offer_call` tool — call me when you have something worth saying."*
 
@@ -80,15 +80,15 @@ The full path from an empty machine to hearing a voice (manual downloads, every 
 
 It ships **off**: turn on 「等问题振铃（实验性新功能）」 in the settings card. The rest of this release — including two fences around plugin code that could take the host process down — is in [docs/changelog.en.md](docs/changelog.en.md).
 
-## 🖥 Baseline: DSH 0.3.0-rc.2 — the old 0.2.x line is no longer supported
+## 🖥 Baseline: DSH 0.4.0-rc.1 — the old 0.3.x line is no longer supported
 
-Since 0.3.15, dsh-voice-call supports only the **DSH 0.3.0-rc.2** line and declares `engines.dsh: "^0.3.0-rc.2"` in `package.json`: 0.3.0-rc.2, 0.3.0 and later 0.3.x patches are left to the host's gate, while DSH 0.4.0 and above are refused; the six old baselines from 0.1.7-rc.2 through 0.2.2-rc.1 are retired. When `engines.dsh` is present the host looks at that field alone and ignores peers — so the window lives in one place and a future 0.3.x patch does not need twenty peer edits. All twenty `@deepseek-ai/dsh*` peers are aligned to `^0.3.0-rc.2` anyway, and `test/harness-compat.test.ts` runs the host's own predicate to pin the baseline as admitted and old versions plus DSH 0.4.0 as refused. **Old hosts will not load 0.3.15 or later, and new hosts skip 0.3.14 or earlier** — after moving DSH to 0.3.0-rc.2, update the plugin to 0.3.16 too.
+Since 0.3.17, dsh-voice-call supports only the **DSH 0.4.0-rc.1** line and declares `engines.dsh: "^0.4.0-rc.1"` in `package.json`: 0.4.0-rc.1, later 0.4.0-rc.x, the 0.4.0 stable release and later 0.4.x patches are left to the host's gate, while 0.3.x and earlier, the earlier 0.4.0 prereleases, and DSH 0.5.0 onward are refused. When `engines.dsh` is present the host looks at that field alone and ignores peers — so the window lives in one place and a future 0.4.x patch does not need twenty peer edits. All twenty `@deepseek-ai/dsh*` peers are aligned to `^0.4.0-rc.1` anyway, and `test/harness-compat.test.ts` runs the host's own predicate to pin 0.4.0-rc.1 and 0.4.x as admitted while 0.3.x and earlier, 0.4.0-alpha.* / 0.4.0-rc.0 and 0.5.0 onward are refused. **Old hosts will not load 0.3.17 or later, and new hosts skip 0.3.16 or earlier** — after moving DSH to 0.4.0-rc.1, update the plugin to 0.3.17 too.
 
-The one source change forced by 0.3 is **Web route authentication**. DSH 0.3's WebServer `register()` gained `auth`, defaulting to `required`. All three `/voice/*` routes (call/audio, call card, provisioning) now state `auth: 'required'` explicitly, so only a desktop/Web session authenticated by the host can reach them; the previously anonymous read state, audio and provisioning endpoints are no longer exposed. We keep `guardWrite` as the same-origin CSRF second layer for writes, but it is no longer presented as the only protection.
+The one source change forced by 0.4 is the **LLM type-declaration entry point**: the `MessageSourceMap` augmentation moves from the `@deepseek-ai/dsh-llm` package root to `@deepseek-ai/dsh-llm/types` (the official 0.4.0-alpha.3 guide); the compiled runtime behaviour is unchanged. `ctx.agents.get(id)` still returns a bare `Agent`; the plugin does not implement JobRegistry, does not listen to the replaced agent event, and does not read the removed session-directory entry. All three `/voice/*` routes keep their explicit `auth: 'required'`.
 
-The rest of the baseline moved together: Node.js `^24.22.3 || >=26.13.1`, React and types 19.3, cordis `~4.2.0`, schemastery `^3.20.0`, and every devDependency pinned to 0.3.0-rc.2. We walked the official upgrade guides from 0.2.2-rc.2 through 0.3.0-rc.2 against the plugin: the conversation-node definition, slot injection, Session event reads and tool registration seams we use all remain, and the client still draws its own UI without host UI exports. **306 tests are green** (the 303 from 0.3.15 plus three regression guards for 0.3.16).
+The rest of the baseline moved together: Node.js `^24.22.3 || >=26.13.1`, React and types 19.3, cordis `~4.3.0` (host 4.3.0), schemastery `^3.21.0`, and every devDependency pinned to 0.4.0-rc.1. We walked the official upgrade guides from 0.3.0-rc.2 through 0.4.0-rc.1 against the plugin: the conversation-node definition, slot injection, Session event reads, tool registration and settings-card seams we use all remain, and the client still draws its own UI without host UI exports. **306 tests are green** (the same 306 as 0.3.16; the compatibility test now pins the 0.4.0-rc.1 baseline).
 
-The old 0.2.x history stays in the [changelog](docs/changelog.en.md) and is no longer part of the supported range. See [docs/deployment.en.md](docs/deployment.en.md) for the detailed current status.
+The old 0.3.x and earlier history stays in the [changelog](docs/changelog.en.md) and is no longer part of the supported range. See [docs/deployment.en.md](docs/deployment.en.md) for the detailed current status.
 
 ## ⚙️ Configuration
 
@@ -125,8 +125,8 @@ Every field, explained: **[docs/deployment.en.md](docs/deployment.en.md)**.
 ## 💻 Compatibility
 
 - **Platforms** — Windows 10/11, macOS and Linux all run in CI, 306 tests green. Playback: built-in `SoundPlayer` on Windows, `afplay` on macOS, `aplay` on Linux (needs ALSA tools); recording is currently macOS only.
-- **Harness** — only the **DSH 0.3.0-rc.2 baseline** is supported: `engines.dsh` declares `^0.3.0-rc.2`, so the host admits 0.3.0-rc.2, 0.3.0 and later 0.3.x patches but refuses all six old releases from 0.1.7-rc.2 through 0.2.2-rc.1 as well as DSH 0.4.0 onward. devDependencies are pinned to 0.3.0-rc.2 (Node.js `^24.22.3 || >=26.13.1`, React 19.3, cordis 4.2.0, schemastery 3.20.0). With `engines.dsh` present the host reads that field alone and ignores peers, so a future 0.3.x patch only needs the baseline to move; `test/harness-compat.test.ts` runs the host's own predicate to pin both the admitted and refused windows. See [docs/deployment.en.md](docs/deployment.en.md).
-- **Keep `durableEvents` at `false`** — there is still no registration seam for plugin events, and appending `voice/*` events makes that session history unloadable. Turning it on on 0.3.0 has not been verified this round.
+- **Harness** — only the **DSH 0.4.0-rc.1 baseline** is supported: `engines.dsh` declares `^0.4.0-rc.1`, so the host admits 0.4.0-rc.1 and later 0.4.x (including the 0.4.0 stable release) but refuses 0.3.x and earlier, 0.4.0-alpha.* / 0.4.0-rc.0, and DSH 0.5.0 onward. devDependencies are pinned to 0.4.0-rc.1 (Node.js `^24.22.3 || >=26.13.1`, React 19.3, cordis 4.3.0, schemastery 3.21.0). With `engines.dsh` present the host reads that field alone and ignores peers, so a future 0.4.x patch only needs the baseline to move; `test/harness-compat.test.ts` runs the host's own predicate to pin both the admitted and refused windows. See [docs/deployment.en.md](docs/deployment.en.md).
+- **Keep `durableEvents` at `false`** — there is still no registration seam for plugin events, and appending `voice/*` events makes that session history unloadable. Turning it on on 0.4.0-rc.1 has not been verified this round.
 - **The local engine runs under `danger-full-access`** — engine binary, GGUF models and the audio directory span more roots than a confined sandbox can cover. **Assess this trust boundary before deploying.**
 
 The same-origin gate on the write endpoints (now a second layer behind host authentication), the call card's routing seam, and the full list of known limits: **[docs/deployment.en.md](docs/deployment.en.md)**.
@@ -160,7 +160,7 @@ pnpm build       # tsc + the client bundle
 
 ## 🗺 Roadmap
 
-Shipped through 0.3.16: the call domain → the dedicated call card → one-click provisioning and eleven ringtones → the three-platform audit → the waiting-question ring → following the 0.2.x baselines and the desktop app → the card still rings after a reload → moving the baseline release by release to 0.2.2-rc.1 → 0.3.15 moving to DSH 0.3.0-rc.2 and retiring the old lines → 0.3.16 bringing back the call card and making the configured voice actually heard. Next feature: **voicemail for missed calls + AI read receipts** (`src/domain/voicemail.ts`, event types already reserved). v1.0 freezes the schema.
+Shipped through 0.3.17: the call domain → the dedicated call card → one-click provisioning and eleven ringtones → the three-platform audit → the waiting-question ring → following the 0.2.x baselines and the desktop app → the card still rings after a reload → moving the baseline release by release to 0.2.2-rc.1 → 0.3.15 moving to DSH 0.3.0-rc.2 and retiring the old lines → 0.3.16 bringing back the call card and making the configured voice actually heard → 0.3.17 following DSH 0.4.0-rc.1 and migrating the LLM type declarations. Next feature: **voicemail for missed calls + AI read receipts** (`src/domain/voicemail.ts`, event types already reserved). v1.0 freezes the schema.
 
 ## 🤖 Credits — who made this
 

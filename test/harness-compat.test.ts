@@ -21,11 +21,11 @@
  *
  * 0.2.1-rc.2 introduced `engines.dsh`: when it is present, the host reads that
  * range alone and ignores every DSH peer. Voice-call deliberately adopted it
- * in 0.3.15, when the baseline moved to 0.3.0-rc.2. The range is the single
- * compatibility gate: it admits the tested baseline (and later 0.3 releases)
- * while refusing every retired release and the untested next major. The DSH
- * peers stay pinned to the same range so the package metadata and dependency
- * resolution agree with the gate.
+ * in 0.3.15, and 0.3.17 moves the same window to DSH 0.4.0-rc.1. The range is
+ * the single compatibility gate: it admits the tested baseline (and later 0.4
+ * releases) while refusing every retired release and the untested next minor.
+ * The DSH peers stay pinned to the same range so the package metadata and
+ * dependency resolution agree with the gate.
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -33,17 +33,18 @@ import { describe, it } from 'node:test';
 import { evaluatePluginCompatibility } from '@deepseek-ai/dsh-app-boot';
 
 /**
- * Harness releases this plugin is built and tested against. The 0.3.15 line
+ * Harness releases this plugin is built and tested against. The 0.3.17 line
  * deliberately drops every older DSH release; the range in package.json still
- * leaves room for later 0.3.x upgrades without another manifest change.
+ * leaves room for later 0.4.x upgrades without another manifest change.
  */
-const SUPPORTED = ['0.3.0-rc.2'];
-const DECLARED_RANGE = '^0.3.0-rc.2';
+const SUPPORTED = ['0.4.0-rc.1'];
+const DECLARED_RANGE = '^0.4.0-rc.1';
 
-/** Releases the 0.3.15 line explicitly drops, including the previously claimed baselines. */
+/** Releases the 0.3.17 line explicitly drops, including the previously claimed 0.3 line. */
 const RETIRED = [
   '0.1.7-rc.2', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.2-rc.1',
-  '0.2.2-rc.2', '0.2.3-alpha.1', '0.3.0-rc.1',
+  '0.2.2-rc.2', '0.2.3-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0', '0.3.1',
+  '0.3.16', '0.3.99', '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.0',
 ];
 
 type Manifest = {
@@ -122,11 +123,11 @@ describe('harness compatibility declaration', () => {
 
   it('declares engines.dsh as the single compatibility window', () => {
     assert.equal(manifest.engines?.dsh, DECLARED_RANGE);
-    // The caret is intentional: it admits later 0.3.x upgrades, never 0.4.x.
-    for (const runtimeVersion of ['0.3.0-rc.2', '0.3.0', '0.3.1', '0.3.99']) {
+    // The caret is intentional: it admits 0.4.0-rc.1 through 0.4.x, never 0.5.0.
+    for (const runtimeVersion of ['0.4.0-rc.1', '0.4.0-rc.2', '0.4.0', '0.4.1', '0.4.99']) {
       assert.equal(refused(manifest, runtimeVersion), undefined, `dsh ${runtimeVersion} should load`);
     }
-    for (const runtimeVersion of [...RETIRED, '0.4.0-rc.1', '0.4.0']) {
+    for (const runtimeVersion of [...RETIRED, '0.5.0-rc.1', '0.5.0', '1.0.0']) {
       const issue = refused(manifest, runtimeVersion);
       assert.ok(issue !== undefined, `dsh ${runtimeVersion} must not be admitted by ${DECLARED_RANGE}`);
       assert.deepEqual(Object.keys(issue?.requirements ?? {}), ['engines.dsh']);
@@ -139,9 +140,9 @@ describe('harness compatibility declaration', () => {
     assert.ok(peers.length > 8, 'the peer list is unexpectedly short');
     for (const [name, range] of peers) {
       assert.equal(range, DECLARED_RANGE, `${name} declares ${range}, not ${DECLARED_RANGE}`);
-      assert.equal(refusedByPeers(manifest, '0.3.0-rc.2'), undefined, `${name} should admit the tested baseline`);
+      assert.equal(refusedByPeers(manifest, '0.4.0-rc.1'), undefined, `${name} should admit the tested baseline`);
     }
-    for (const runtimeVersion of [...RETIRED, '0.4.0']) {
+    for (const runtimeVersion of [...RETIRED, '0.5.0']) {
       assert.ok(refusedByPeers(manifest, runtimeVersion) !== undefined, `peers should not admit ${runtimeVersion}`);
     }
   });
@@ -166,12 +167,12 @@ describe('harness compatibility declaration', () => {
     // the host, so the bundle loads where it actually runs.
     const stalePeer = {
       ...manifest,
-      peerDependencies: { ...manifest.peerDependencies, '@deepseek-ai/dsh-tools': '^0.2.2-rc.1' },
+      peerDependencies: { ...manifest.peerDependencies, '@deepseek-ai/dsh-tools': '^0.3.0-rc.2' },
     };
-    assert.equal(refused(stalePeer, '0.3.0-rc.2'), undefined);
+    assert.equal(refused(stalePeer, '0.4.0-rc.1'), undefined);
     // Remove the engine range and those same peers are what refuses the bundle.
     assert.deepEqual(
-      Object.keys(refusedByPeers(stalePeer, '0.3.0-rc.2')?.requirements ?? {}),
+      Object.keys(refusedByPeers(stalePeer, '0.4.0-rc.1')?.requirements ?? {}),
       ['@deepseek-ai/dsh-tools'],
     );
   });

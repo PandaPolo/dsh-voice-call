@@ -7,11 +7,12 @@
  * @module dsh-voice-call/types
  */
 import type { ContextFormed } from '@deepseek-ai/dsh-llm';
+import type {} from '@deepseek-ai/dsh-llm/types';
 import type { SttBackendId, TtsBackendId } from './backends/types.ts';
 import { DEFAULT_PALETTE, DEFAULT_THEME, paletteById, type CardTheme, type PaletteId } from './client/palettes.ts';
 import { toneById, type ToneId } from './client/tones.ts';
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     /**
      * One voice-domain message produced by this plugin: a spoken-leg failure

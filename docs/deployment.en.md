@@ -6,7 +6,7 @@
 >
 > 中文版：[deployment.md](deployment.md)
 >
-> **Current 0.3.16 baseline (2026-12-14):** only DSH **0.3.0-rc.2** is supported, with `engines.dsh` set to `^0.3.0-rc.2` (0.3.0-rc.2, 0.3.0 and later 0.3.x stable patches are in range; 0.1.7-rc.2 through 0.2.2-rc.1 and DSH 0.4.0 onward are refused). The three `/voice/*` routes explicitly require the host's `auth: 'required'`. The compatibility and desktop rows below are kept as the 0.3.14 (0.2.2-rc.1) historical record; where they conflict, this note, the [README](../README.en.md) and the [0.3.16 changelog](changelog.en.md) win.
+> **Current 0.3.17 baseline (2026-12-27):** only DSH **0.4.0-rc.1** is supported, with `engines.dsh` set to `^0.4.0-rc.1` (0.4.0-rc.1, later 0.4.0-rc.x, the 0.4.0 stable release and later 0.4.x stable patches are in range; 0.4.0-alpha.* / 0.4.0-rc.0, 0.3.x and earlier, and DSH 0.5.0 onward are refused). The three `/voice/*` routes still explicitly require the host's `auth: 'required'`. The compatibility and desktop rows below are kept as the 0.3.14 (0.2.2-rc.1) historical record; where they conflict, this note, the [README](../README.en.md) and the [0.3.17 changelog](changelog.en.md) win.
 
 ## 🔧 Local deployment (detailed)
 
@@ -17,7 +17,7 @@
 | Platform | Windows 10/11 · macOS · Linux |
 | Node.js | `^24.22.3 \|\| >=26.13.1` (same as the host; tests use Node's native TS type-stripping) |
 | pnpm | 11 (CI uses pnpm 11) |
-| DSH (desktop app) | **0.3.0-rc.2**; plugin 0.3.15 declares only `engines.dsh: ^0.3.0-rc.2` (0.3.16 keeps the same window), so the old 0.1.7-rc.2 through 0.2.2-rc.1 releases are no longer supported and DSH 0.4.0 onward is outside the range |
+| DSH (desktop app) | **0.4.0-rc.1**; plugin 0.3.17 declares only `engines.dsh: ^0.4.0-rc.1`, so 0.4.0-rc.1 and later 0.4.x are in range while 0.3.x and earlier, and DSH 0.5.0 onward, are outside the range |
 | Local voice engine | CrispASR ≥ 0.8.28 + Qwen3-TTS GGUF models (recommended — without it there is no local synthesis) |
 | LLM provider | a working API credential for dsh (the agent itself depends on it) |
 
@@ -158,7 +158,7 @@ Open the **DeepSeek Harness desktop app**; the plugin's features come alive in i
 |---|---|
 | The desktop app crashes at boot | the same id was inserted twice in `cordis.patch.yml` — remove the duplicate, update by id instead |
 | Plugin seems not loaded | First look at the desktop app's Plugins page: if `dsh-voice-call` has no settings row, the host almost certainly skipped it. Then check `~/.dsh/profiles/desktop/package.json` — is the version right in `dependencies`, and is `dsh-voice-call` listed in `dsh.profile.bundles`? Nothing hot-reloads: reload the plugin or restart the app after any change |
-| The plugin disappeared after upgrading dsh / the desktop app (tools, settings card, call card all gone) | from 0.2.0-rc.1 the host decides load-or-skip from `peerDependencies`, and a bundle that fails is simply not loaded. The desktop app is a GUI, so the `skipping profile bundle "dsh-voice-call": … is incompatible with dsh <version>` line never reaches your screen — the symptom is just a plugin that vanished. Update to a release that declares that baseline (0.3.11 through 0.3.14 all carry the identical peer declaration, covering 0.1.7-rc.2 / 0.2.0-rc.1 / 0.2.0-rc.2 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.2-rc.1). The plugin manager can grant an exact-version exemption for one plugin version on one runtime (the CLI equivalent is `dsh plugin allow-version`), which is a way of running an untested combination on purpose. To read the host's verdict verbatim, install a CLI temporarily and run `dsh --profile desktop --dump-config` — its first lines are exactly that. A second, unrelated kind of disappearance exists on desktop: pnpm's release-age window can refuse the newly published version (`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`) and leave the older one installed — and if that older release does not declare the new baseline, it hits both problems at once |
+| The plugin disappeared after upgrading dsh / the desktop app (tools, settings card, call card all gone) | the host decides load-or-skip from the manifest's compatibility declaration (when `engines.dsh` is present, that field alone), and a bundle that fails is simply not loaded. The desktop app is a GUI, so the `skipping profile bundle "dsh-voice-call": … is incompatible with dsh <version>` line never reaches your screen — the symptom is just a plugin that vanished. Update to a release that declares that baseline (**0.3.17** covers DSH 0.4.0-rc.1 and later 0.4.x; 0.3.15 / 0.3.16 cover only 0.3.0-rc.2, and earlier releases cover their own older baselines). The plugin manager can grant an exact-version exemption for one plugin version on one runtime (the CLI equivalent is `dsh plugin allow-version`), which is a way of running an untested combination on purpose. To read the host's verdict verbatim, install a CLI temporarily and run `dsh --profile desktop --dump-config` — its first lines are exactly that. A second, unrelated kind of disappearance exists on desktop: pnpm's release-age window can refuse the newly published version (`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`) and leave the older one installed — and if that older release does not declare the new baseline, it hits both problems at once |
 | Synthesis fails (exit ≠ 0) | check `bin` / `model` / `codec` are existing absolute paths; the codec model must be present; CrispASR ≥ 0.8.28 |
 | Ring accepted, no sound | first check whether the card itself said 「浏览器拦住了铃声」 — that is the browser's autoplay policy, and one click on the page restores it. Otherwise it is a playback issue: on Windows make sure the output is wav; on Linux install ALSA utils; on macOS use `afplay` |
 | Plugin listed as failing, nothing activates | the config schema was written in a way the host rejects (e.g. a `volatile` object wrapped around `volatile` fields) — the desktop app prints the `ValidationError` naming the field; read that line |
@@ -171,7 +171,7 @@ Open the **DeepSeek Harness desktop app**; the plugin's features come alive in i
 
 ## 💻 Compatibility & known limits
 
-> **Historical record (0.3.14 / DSH 0.2.2-rc.1 round).** The tables below no longer state the 0.3.15 compatibility claim; see the top of this document and the [README](../README.en.md#-baseline-dsh-030-rc2--the-old-02x-line-is-no-longer-supported) for the current state.
+> **Historical record (0.3.14 / DSH 0.2.2-rc.1 round).** The tables below no longer state the 0.3.17 compatibility claim; see the top of this document and the [README](../README.en.md#-baseline-dsh-040-rc1--the-old-03x-line-is-no-longer-supported) for the current state.
 
 | Area | Status |
 |---|---|
@@ -186,7 +186,7 @@ Open the **DeepSeek Harness desktop app**; the plugin's features come alive in i
 
 ## 🔒 Desktop compatibility (in full)
 
-> **Historical record (0.3.14 / DSH 0.2.2-rc.1 round; written around 2026-11-06).** The current 0.3.15 claim targets DSH 0.3.0-rc.2 and explicitly authenticates all three routes through the host. The 0.2.x facts below are retained for traceability, not as current acceptance evidence.
+> **Historical record (0.3.14 / DSH 0.2.2-rc.1 round; written around 2026-11-06).** The current 0.3.17 claim targets DSH 0.4.0-rc.1 (and later 0.4.x) and explicitly authenticates all three routes through the host. The 0.2.x facts below are retained for traceability, not as current acceptance evidence.
 
 The DeepSeek Harness desktop app (`@deepseek-ai/dsh-desktop`) is a separate distribution that packs the whole harness into Electron. Every row below was read out of the installed `app.asar`, the `dsh/desktop-runtime.json` it carries, `resources/runtime/` and `resources/app.asar.unpacked/` on this machine — not inferred from CLI behaviour. Audited against plugin release 0.3.14; the file-by-file sha256 comparison of the desktop runtime against the published tarballs was established in 0.3.12 and re-run a fourth time for 0.2.2-rc.1 with the same method and the app's own published index (21046 entries).
 

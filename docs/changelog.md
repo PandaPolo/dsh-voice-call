@@ -3,6 +3,18 @@
 > 从 [README](../README.md) 搬出来的发版账本。首页只留"最新版一句话"，这里按版本倒序保留全文。
 > 每个版本的发布说明在 [GitHub Releases](https://github.com/PandaPolo/dsh-voice-call/releases) 也有一份。
 
+## 0.3.17 —— 跟随 DSH 0.4.0-rc.1：旧 0.3.x 退役，迁移 LLM 类型声明
+
+这是兼容性换代，不新增通话功能。目标宿主是 **DSH 0.4.0-rc.1**，0.3.x 及更早版本全部退役。
+
+| 项目 | 改动 |
+|---|---|
+| 宿主范围 | `engines.dsh` 从 `^0.3.0-rc.2` 改为 `^0.4.0-rc.1`：0.4.0-rc.1、后续 0.4.0-rc.x、0.4.0 正式版与 0.4.x 补丁由宿主放行；0.3.x 及更早、0.4.0-alpha.* / 0.4.0-rc.0 与 DSH 0.5.0 起一律拒绝。`engines.node` 保持 `^24.22.3 || >=26.13.1` |
+| 依赖基线 | 20 条 `@deepseek-ai/dsh*` peer 对齐到 `^0.4.0-rc.1`，devDependencies 全部锁到 0.4.0-rc.1；cordis 从 4.2.0 升到 **4.3.0**（peer `^4.3.0`、dev `~4.3.0`），schemastery 从 3.20.0 升到 **3.21.0**（`^3.21.0`）；React 与类型 19.3 不变。`pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 随安装重生成，原有条目以 `\|\|` 保留旧版本并追加新版本 |
+| 源码（唯一迁移） | 按 0.4.0-alpha.3 官方升级指南，`src/types.ts` 的 `MessageSourceMap` 模块增强从 `@deepseek-ai/dsh-llm` 包根迁到 **`@deepseek-ai/dsh-llm/types`**，并新增该子路径的类型导入；这是类型层迁移，编译后的运行行为不变。其余 0.3.0-rc.2 至 0.4.0-rc.1 指南逐项核对：`ctx.agents.get(id)` 仍返回裸 `Agent`（插件不调用被移除的 `ctx.agentLoop.create()`）；插件不继承/实现 `JobRegistry`、不穷尽消费 `JobEvent`，因此不需要补 `detach()` / `'detached'`；`ctx.on()` 没有布尔第三参；不实现 agent 工厂、不消费被替换的 `agent/request-error`、不读已移除的 `/client/directories` 或 `session/page`、未使用被重置的 `--dsh-chat-content-width` / `--dsh-composer-card-max-width` 变量，也没有 `timer` 服务注入。三条 `/voice/*` 路由继续显式声明 `auth: 'required'` |
+| 测试 | `test/harness-compat.test.ts` 改钉 0.4.0-rc.1：0.4.0-rc.1、后续 0.4.0-rc.x 与 0.4.x 由宿主自己的判定函数放行；全部 0.3.x 及更早、0.4.0-alpha.* / 0.4.0-rc.0、0.5.0 起拒绝；20 条 peer 与全部受门控 devDependency 对齐同一窗口。**306 条测试全绿**（数量与 0.3.16 相同，未新增运行功能），三份 `tsc` 通过 |
+| 浏览器端复核 | 用本机已安装的 DSH **0.4.0-rc.1**，把 0.3.17 tarball 装进全新临时 `$DSH_HOME` 的 `web` profile 后启动 `dsh web`，以 Playwright-core 驱动 Edge 无头访问：`#dsh-voice-call-overlay` 已挂 React root，`/voice/call/state` 返回 200；拦截该接口返回一条模拟 ringing 记录后，`.dsvc-stack`、来电者姓名、正文、`vivian` 标签与“接听 / 拒接 / 稍后再说”按钮全部渲染，错误日志为空；插件页显示 `dsh-voice-call` **v0.3.17 / 运行中**，并成功渲染 `.dsvc-set` 设置卡（音色、语速、来电方式、铃声等）。这是模拟来电，未做真实扬声器试听 |
+
 ## 0.3.16 —— 修回来电卡片，让设置里的音色真的被用上
 
 这是 0.3.15 兼容升级后的修复版，宿主范围、依赖与 `engines.dsh: "^0.3.0-rc.2"` 都不变。

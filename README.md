@@ -8,8 +8,8 @@
   <a href="https://github.com/PandaPolo/dsh-voice-call/actions/workflows/ci.yml"><img src="https://github.com/PandaPolo/dsh-voice-call/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT" /></a>
   <a href="https://www.npmjs.com/package/dsh-voice-call"><img src="https://img.shields.io/npm/v/dsh-voice-call" alt="npm version" /></a>
-  <img src="https://img.shields.io/badge/harness-0.3.0--rc.2-5b5bd6" alt="DSH 0.3.0-rc.2 基线；engines.dsh ^0.3.0-rc.2，旧版不再支持" />
-  <img src="https://img.shields.io/badge/desktop-DeepSeek%20Harness-5b5bd6" alt="在 DeepSeek Harness 桌面版运行时 0.3.0-rc.2 上验证" />
+  <img src="https://img.shields.io/badge/harness-0.4.0--rc.1-5b5bd6" alt="DSH 0.4.0-rc.1 基线；engines.dsh ^0.4.0-rc.1，旧版不再支持" />
+  <img src="https://img.shields.io/badge/desktop-DeepSeek%20Harness-5b5bd6" alt="在 DeepSeek Harness 桌面版运行时 0.4.0-rc.1 上验证" />
   <img src="https://img.shields.io/badge/tests-306%20green-1f883d" alt="306 个测试全绿" />
 </p>
 
@@ -40,7 +40,7 @@
 
 > 旧版的命令行安装（`npm install -g @deepseek-ai/dsh`，然后 `dsh plugin --profile web add dsh-voice-call`）随全局 CLI 一起退役了——本机已卸载全局 DSH，插件管理请走桌面版界面。
 
-> 版本要求：DSH **0.3.0-rc.2**（`engines.dsh: ^0.3.0-rc.2`；0.1.7-rc.2 至 0.2.2-rc.1 的旧版不支持，DSH 0.4.0 起不在范围内）。Node.js 要求 `^24.22.3 || >=26.13.1`。升级 DSH 后请同时把插件更新到 0.3.16。
+> 版本要求：DSH **0.4.0-rc.1**（`engines.dsh: ^0.4.0-rc.1`；0.4.0-rc.1、后续 0.4.x（含 0.4.0 正式版）支持，0.3.x 及更早、更早的 0.4.0 预发布与 0.5.0 起都不在范围内）。Node.js 要求 `^24.22.3 || >=26.13.1`。升级 DSH 后请同时把插件更新到 0.3.17。
 
 装完到 DSH 的**插件设置页**，「运行环境」区点一下就把引擎和模型装齐。然后开个会话，对 agent 说：*「你有 `offer_call` 工具——有什么值得说的就打电话给我。」*
 
@@ -78,15 +78,15 @@
 
 默认**关着**：设置卡里「等问题振铃（实验性新功能）」打开才生效。这一版其余改动——包括两处"插件能把宿主带走"的围栏——见 [docs/changelog.md](docs/changelog.md)。
 
-## 🖥 基线：DSH 0.3.0-rc.2，旧的 0.2.x 不再支持
+## 🖥 基线：DSH 0.4.0-rc.1，旧的 0.3.x 不再支持
 
-0.3.15 起只支持 **DSH 0.3.0-rc.2** 这一条线，并在 `package.json` 里写 `engines.dsh: "^0.3.0-rc.2"`：0.3.0-rc.2、0.3.0 及 0.3.x 后续补丁由宿主按这个范围判定，DSH 0.4.0 起一律拒绝；0.1.7-rc.2 至 0.2.2-rc.1 的六个旧基线全部退役。只要清单里有 `engines.dsh`，宿主就只看这一条、忽略 peer——兼容窗口因此只有一处，以后升 0.3.x 补丁不用改 20 条 peer。20 条 `@deepseek-ai/dsh*` peer 仍对齐到 `^0.3.0-rc.2`，`test/harness-compat.test.ts` 用宿主自己的判定函数钉住：基线放行、旧版与 DSH 0.4.0 拒绝。**旧宿主不会加载 0.3.15 及以后版本，新宿主会跳过 0.3.14 及更早的插件**——升级 DSH 到 0.3.0-rc.2 后要同时更到插件 0.3.16。
+0.3.17 起只支持 **DSH 0.4.0-rc.1** 这一条线，并在 `package.json` 里写 `engines.dsh: "^0.4.0-rc.1"`：0.4.0-rc.1、后续 0.4.0-rc.x、0.4.0 正式版与 0.4.x 补丁由宿主按这个范围判定；0.4.0 的 alpha / 更早的 rc、0.3.x 及更早、DSH 0.5.0 起一律拒绝。只要清单里有 `engines.dsh`，宿主就只看这一条、忽略 peer——兼容窗口因此只有一处，以后升 0.4.x 补丁不用改 20 条 peer。20 条 `@deepseek-ai/dsh*` peer 仍对齐到 `^0.4.0-rc.1`，`test/harness-compat.test.ts` 用宿主自己的判定函数钉住：0.4.0-rc.1 与 0.4.x 放行，旧的 0.3.x 及更早、0.4.0-alpha.* / 0.4.0-rc.0 与 0.5.0 起拒绝。**旧宿主不会加载 0.3.17 及以后版本，新宿主会跳过 0.3.16 及更早的插件**——升级 DSH 到 0.4.0-rc.1 后要同时更到插件 0.3.17。
 
-升级到 0.3 时真正动到源码的一处是 **Web 路由鉴权**：0.3 的 WebServer `register()` 增加了 `auth`，缺省 `required`。三条 `/voice/*` 路由（通话/音频、来电、装配）现在显式声明 `auth: 'required'`，只允许已通过宿主机认证的桌面/Web 会话访问；以前匿名可读的状态、音频与装配端点不再裸露。保留 `guardWrite` 同源门作为写操作的 CSRF 第二层，它不再是唯一保护。
+这次 0.4 升级动到源码的是 **LLM 类型声明入口**：`MessageSourceMap` 的模块增强从 `@deepseek-ai/dsh-llm` 根入口迁到 `@deepseek-ai/dsh-llm/types`（0.4.0-alpha.3 官方指南），重新编译后运行行为不变；`ctx.agents.get(id)` 仍返回裸 `Agent`，插件不实现 JobRegistry、不监听被替换的 agent 事件、不读取被移除的会话目录入口。三条 `/voice/*` 路由继续显式声明 `auth: 'required'`。
 
-其余基线一起换代：Node.js `^24.22.3 || >=26.13.1`、React 与类型 19.3、cordis `~4.2.0`、schemastery `^3.20.0`；devDependencies 全部锁到 0.3.0-rc.2。对照 0.2.2-rc.2 至 0.3.0-rc.2 的官方升级指南逐项核过：本插件依赖的 conversation 节点定义、slot 注入、Session 事件读取与工具注册接口都还在，客户端继续自绘样式、不依赖宿主 UI 导出。**306 个测试全绿**（0.3.15 的 303 条，加上 0.3.16 的 3 条回归守卫）。
+其余基线一起换代：Node.js `^24.22.3 || >=26.13.1`、React 与类型 19.3、cordis `~4.3.0`（宿主 4.3.0）、schemastery `^3.21.0`；devDependencies 全部锁到 0.4.0-rc.1。对照 0.3.0-rc.2 至 0.4.0-rc.1 的官方升级指南逐项核过：本插件依赖的 conversation 节点定义、slot 注入、Session 事件读取、工具注册与设置卡接口都还在，客户端继续自绘样式、不依赖宿主 UI 导出。**306 个测试全绿**（沿用 0.3.16 的 306 条，兼容性用例已改钉 0.4.0-rc.1）。
 
-旧的 0.2.x 兼容记录留在 [更新记录](docs/changelog.md) 里，不再属于当前支持范围。完整逐项说明见 [docs/deployment.md](docs/deployment.md)。
+旧的 0.3.x 与更早兼容记录留在 [更新记录](docs/changelog.md) 里，不再属于当前支持范围。完整逐项说明见 [docs/deployment.md](docs/deployment.md)。
 
 ## ⚙️ 配置
 
@@ -123,8 +123,8 @@
 ## 💻 兼容性
 
 - **平台** —— Windows 10/11、macOS、Linux 三平台都在 CI 上跑，306 个测试全绿。播放：Windows 内置 `SoundPlayer`、macOS `afplay`、Linux `aplay`（需装 ALSA 工具）；录音目前只有 macOS 可用。
-- **harness** —— 只支持 **DSH 0.3.0-rc.2 基线**：`engines.dsh` 声明 `^0.3.0-rc.2`，即 0.3.0-rc.2、0.3.0 及后续 0.3.x 补丁由宿主放行，**0.1.7-rc.2 至 0.2.2-rc.1 的六个旧版与 DSH 0.4.0 起一律拒绝**。devDependencies 锁在 0.3.0-rc.2（Node.js `^24.22.3 || >=26.13.1`、React 19.3、cordis 4.2.0、schemastery 3.20.0）。有 `engines.dsh` 时宿主只看这一条并忽略 peer，未来 0.3.x 补丁只需跟基线走；`test/harness-compat.test.ts` 用宿主自己的判定函数钉住放行与拒绝窗口，见 [docs/deployment.md](docs/deployment.md#-兼容性与已知限制全文)。
-- **`durableEvents` 请保持 `false`** —— 插件事件仍没有注册入口，写入 `voice/*` 事件会让那份会话历史无法加载；本轮没有验证在 0.3.0 上开启后的行为。
+- **harness** —— 只支持 **DSH 0.4.0-rc.1 基线**：`engines.dsh` 声明 `^0.4.0-rc.1`，即 0.4.0-rc.1、后续 0.4.x（含 0.4.0 正式版）由宿主放行，**0.3.x 及更早、0.4.0-alpha.* / 0.4.0-rc.0 与 DSH 0.5.0 起一律拒绝**。devDependencies 锁在 0.4.0-rc.1（Node.js `^24.22.3 || >=26.13.1`、React 19.3、cordis 4.3.0、schemastery 3.21.0）。有 `engines.dsh` 时宿主只看这一条并忽略 peer，未来 0.4.x 补丁只需跟基线走；`test/harness-compat.test.ts` 用宿主自己的判定函数钉住放行与拒绝窗口，见 [docs/deployment.md](docs/deployment.md#-兼容性与已知限制全文)。
+- **`durableEvents` 请保持 `false`** —— 插件事件仍没有注册入口，写入 `voice/*` 事件会让那份会话历史无法加载；本轮没有验证在 0.4.0-rc.1 上开启后的行为。
 - **本地引擎以 `danger-full-access` 策略运行** —— 引擎二进制、GGUF 模型、音频目录跨越了受限沙箱覆盖不了的多个根。**部署前请评估这条信任边界。**
 
 写接口的同源门（现在宿主鉴权先行，同源门是第二层）、来电卡片的路由缝隙、逐项已知限制：**[docs/deployment.md](docs/deployment.md#-兼容性与已知限制全文)**。
@@ -158,7 +158,7 @@ pnpm build       # tsc + 客户端 bundle
 
 ## 🗺 路线图
 
-已发布到 0.3.16：通话域 → 专属来电卡片 → 一键装配与 11 条铃声 → 三平台复核 → 等问题振铃 → 跟随 0.2.x 基线与桌面版 → 重载后卡片照样来电 → 基线逐版走到 0.2.2-rc.1 → 0.3.15 切到 DSH 0.3.0-rc.2 并退役旧版 → 0.3.16 修回来电卡片并让设置里的音色生效。接下来：**错过来电的语音信箱 + AI 已读回执**（`src/domain/voicemail.ts`，事件类型已预留）。v1.0 冻结 schema，发布稳定版。
+已发布到 0.3.17：通话域 → 专属来电卡片 → 一键装配与 11 条铃声 → 三平台复核 → 等问题振铃 → 跟随 0.2.x 基线与桌面版 → 重载后卡片照样来电 → 基线逐版走到 0.2.2-rc.1 → 0.3.15 切到 DSH 0.3.0-rc.2 并退役旧版 → 0.3.16 修回来电卡片并让设置里的音色生效 → 0.3.17 跟随 DSH 0.4.0-rc.1 并迁移 LLM 类型声明。接下来：**错过来电的语音信箱 + AI 已读回执**（`src/domain/voicemail.ts`，事件类型已预留）。v1.0 冻结 schema，发布稳定版。
 
 ## 🤖 署名 —— 这个项目是谁做的
 
